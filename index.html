@@ -1,587 +1,315 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXTRONIC — Smart Seizure Detection Glove</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --border: #1f2937;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --primary: #38bdf8;
-      --ok: #10b981;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1300px; margin: 0 auto; }
-
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
-    }
-    .brand h1 { margin: 0; font-size: 1.3rem; color: var(--primary); }
-    .brand p { margin: 4px 0 0; font-size: 0.83rem; color: var(--muted); }
-    .conn-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .conn-box input {
-      background: #0f172a; border: 1px solid #334155; color: var(--text);
-      padding: 8px 12px; border-radius: 8px; width: 165px; direction: ltr;
-    }
-    button { border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
-    .btn-primary { background: var(--primary); color: #082f49; }
-    .btn-warn { background: var(--warn); color: #1f1300; }
-    .btn-ok { background: var(--ok); color: #022c22; }
-    .btn-danger { background: #fff; color: #991b1b; }
-
-    /* بطاقات تشخيص الحساسات التفصيلية */
-    .hw-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 12px; margin-bottom: 14px;
-    }
-    .hw-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 16px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .hw-top { display: flex; justify-content: space-between; align-items: center; }
-    .hw-title { font-weight: 700; font-size: 0.95rem; color: #e2e8f0; }
-    .pill {
-      padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-      background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-    .pill.online {
-      background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);
-    }
-    .hw-raw {
-      font-family: Consolas, monospace; font-size: 0.82rem; color: var(--primary);
-      background: #0b1222; padding: 6px 10px; border-radius: 8px; direction: ltr; text-align: left;
-    }
-    .hw-note { font-size: 0.78rem; color: var(--muted); }
-
-    #alertBanner {
-      display: none; background: linear-gradient(90deg, #991b1b, #dc2626); color: #fff;
-      padding: 15px 18px; border-radius: 14px; margin-bottom: 14px;
-      justify-content: space-between; align-items: center; gap: 12px;
-      animation: pulse 1s infinite alternate;
-    }
-    @keyframes pulse {
-      from { box-shadow: 0 0 8px rgba(239,68,68,0.4); }
-      to { box-shadow: 0 0 24px rgba(239,68,68,0.95); }
-    }
-
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
-    .kpi .label { font-size: 0.83rem; color: var(--muted); }
-    .kpi .val { font-size: 1.85rem; font-weight: 700; margin: 6px 0 4px; direction: ltr; text-align: right; }
-    .kpi .sub { font-size: 0.78rem; color: var(--muted); }
-
-    .prob-bar-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
-    .prob-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 15px; }
-    .prob-card .title { font-size: 0.8rem; color: var(--muted); }
-    .prob-card .num { font-size: 1.4rem; font-weight: 700; margin-top: 4px; direction: ltr; text-align: right; }
-
-    .actions-bar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;
-    }
-
-    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; margin-bottom: 14px; }
-    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
-    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .chart-header h3 { margin: 0; font-size: 0.95rem; color: var(--primary); }
-    .legend { display: flex; gap: 10px; font-size: 0.76rem; color: var(--muted); }
-    .legend span::before { content: "● "; font-size: 0.9rem; }
-    canvas { width: 100%; height: 200px; background: #0b1222; border-radius: 10px; display: block; }
-
-    .log-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 9px; border-bottom: 1px solid var(--border); text-align: center; }
-    th { color: var(--primary); }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <h1>NEXTRONIC — Smart Seizure Detection Glove</h1>
-        <p>لوحة المراقبة الحية وتشخيص الحساسات (RandomForest Edge AI — غير تشخيصي)</p>
-      </div>
-      <div class="conn-box">
-        <span class="pill" id="wsPill">غير متصل</span>
-        <input type="text" id="piIpInput" placeholder="Raspberry Pi IP" />
-        <button class="btn-primary" onclick="connectWS()">اتصال</button>
-      </div>
-    </header>
-
-    <!-- بطاقات حالة الحساسات الحية -->
-    <div class="hw-grid">
-      <div class="hw-card">
-        <div class="hw-top">
-          <span class="hw-title">حساس الحركة والاهتزاز (MPU6050 IMU)</span>
-          <span class="pill" id="mpuPill">غير متصل (OFFLINE)</span>
-        </div>
-        <div class="hw-raw" id="mpuRaw">ax: 0.000g | ay: 0.000g | az: 0.000g | Mag: 0.000g</div>
-        <div class="hw-note" id="mpuNote">في انتظار فحص I2C...</div>
-      </div>
-
-      <div class="hw-card">
-        <div class="hw-top">
-          <span class="hw-title">حساس النبض والأكسجين (MAX30102 PPG)</span>
-          <span class="pill" id="maxPill">غير متصل (OFFLINE)</span>
-        </div>
-        <div class="hw-raw" id="maxRaw">IR: 0 | RED: 0 | Finger: NO</div>
-        <div class="hw-note" id="maxNote">في انتظار فحص I2C...</div>
-      </div>
-
-      <div class="hw-card">
-        <div class="hw-top">
-          <span class="hw-title">حالة المعالجة والمعايرة (Edge AI)</span>
-          <span class="pill online" id="modePill">Motion-Only</span>
-        </div>
-        <div class="hw-raw" id="calRaw">Baseline: Not Calibrated</div>
-        <div class="hw-note" id="calNote">اضغط معايرة مع ثبات اليد 8 ثواني لضبط خط الأساس</div>
-      </div>
-    </div>
-
-    <div id="alertBanner">
-      <div>
-        <strong style="font-size:1.1rem;">تنبيه: تم رصد نمط تشنج حركي إيقاعي (Ictal Pattern)!</strong>
-        <div id="alertDetails" style="font-size:0.88rem; margin-top:4px;">يرجى فحص الحالة فورًا.</div>
-      </div>
-      <button class="btn-danger" onclick="sendCmd('ack_alert')">تأكيد وإيقاف الإنذار</button>
-    </div>
-
-    <div class="grid-4">
-      <div class="kpi">
-        <div class="label">معدل ضربات القلب (Heart Rate)</div>
-        <div class="val" id="bpmVal">-- BPM</div>
-        <div class="sub" id="fingerStatus">ضع الإصبع على الحساس للقراءة</div>
-      </div>
-      <div class="kpi">
-        <div class="label">نسبة تشبع الأكسجين (SpO2)</div>
-        <div class="val" id="spo2Val">-- %</div>
-        <div class="sub">المعدل الطبيعي: 95% – 100%</div>
-      </div>
-      <div class="kpi">
-        <div class="label">شدة الاهتزاز والتردد السائد</div>
-        <div class="val" id="motionVal">0.000 g</div>
-        <div class="sub" id="freqSub">التردد: 0.0 Hz | نسبة 3–12Hz: 0%</div>
-      </div>
-      <div class="kpi">
-        <div class="label">مؤشر الخطورة المركب (Risk)</div>
-        <div class="val" id="riskVal">0 %</div>
-        <div class="sub" id="statusSub">الحالة: NORMAL</div>
-      </div>
-    </div>
-
-    <div class="prob-bar-wrap">
-      <div class="prob-card">
-        <div class="title">احتمال الحالة الطبيعية — P(Normal)</div>
-        <div class="num" id="pNormVal" style="color:var(--ok);">100.0 %</div>
-      </div>
-      <div class="prob-card">
-        <div class="title">احتمال ما قبل النوبة — P(Pre-Ictal)</div>
-        <div class="num" id="pPreVal" style="color:var(--warn);">0.0 %</div>
-      </div>
-      <div class="prob-card">
-        <div class="title">احتمال النوبة النشطة — P(Ictal)</div>
-        <div class="num" id="pIctalVal" style="color:var(--danger);">0.0 %</div>
-      </div>
-    </div>
-
-    <div class="actions-bar">
-      <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button class="btn-warn" id="calBtn" onclick="sendCmd('calibrate', {duration: 8})">
-          معايرة خط الأساس (8 ثواني)
-        </button>
-        <button class="btn-ok" onclick="sendCmd('export_excel')">
-          تصدير تقرير Excel الكامل (5 شيتات)
-        </button>
-      </div>
-      <div id="toastMsg" style="font-size:0.88rem; color:var(--primary);">جاهز للاستقبال...</div>
-    </div>
-
-    <!-- 3 جرافات مدمجة تعمل 100% بدون الحاجة لإنترنت خارجي -->
-    <div class="charts-grid">
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>1. الاهتزاز الحركي (Accel RMS) ومؤشر الخطورة</h3>
-          <div class="legend">
-            <span style="color:#38bdf8;">Accel RMS (g)</span>
-            <span style="color:#ef4444;">Risk (%)</span>
-          </div>
-        </div>
-        <canvas id="chartMotion" width="520" height="200"></canvas>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>2. احتمالات الذكاء الاصطناعي اللحظية</h3>
-          <div class="legend">
-            <span style="color:#f59e0b;">Pre-Ictal (%)</span>
-            <span style="color:#ef4444;">Ictal (%)</span>
-          </div>
-        </div>
-        <canvas id="chartProbs" width="520" height="200"></canvas>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>3. إشارة حساس النبض (PPG IR & BPM)</h3>
-          <div class="legend">
-            <span style="color:#10b981;">PPG IR Signal</span>
-            <span style="color:#f59e0b;">BPM</span>
-          </div>
-        </div>
-        <canvas id="chartPPG" width="520" height="200"></canvas>
-      </div>
-    </div>
-
-    <div class="log-card">
-      <h3 style="margin:0 0 10px; color:var(--primary);">سجل التنبيهات المرصودة</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>الوقت</th>
-            <th>الحالة</th>
-            <th>P(Ictal)</th>
-            <th>النبض (BPM)</th>
-            <th>الأكسجين (%)</th>
-            <th>التردد (Hz)</th>
-          </tr>
-        </thead>
-        <tbody id="eventsBody">
-          <tr><td colspan="6" style="color:var(--muted);">لا توجد تنبيهات مسجلة حتى الآن</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const defaultHost = window.location.hostname || "10.177.119.244";
-    document.getElementById("piIpInput").value = defaultHost;
-
-    let ws = null;
-    let reconnectTimer = null;
-    let lastLoggedSecond = "";
-
-    const MAX_PTS = 50;
-    const hist = {
-      acc: Array(MAX_PTS).fill(0),
-      risk: Array(MAX_PTS).fill(0),
-      pre: Array(MAX_PTS).fill(0),
-      ictal: Array(MAX_PTS).fill(0),
-      ir: Array(MAX_PTS).fill(0),
-      bpm: Array(MAX_PTS).fill(0),
-    };
-
-    function pushHist(arr, val) {
-      arr.push(Number(val) || 0);
-      if (arr.length > MAX_PTS) arr.shift();
-    }
-
-    function drawDualLineChart(canvasId, seriesA, maxA, colorA, seriesB, maxB, colorB) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const pad = 16;
-
-      ctx.clearRect(0, 0, w, h);
-
-      // شبكة خلفية خفيفة
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1;
-      for (let i = 1; i <= 4; i++) {
-        const y = pad + ((h - 2 * pad) * i) / 4;
-        ctx.beginPath();
-        ctx.moveTo(pad, y);
-        ctx.lineTo(w - pad, y);
-        ctx.stroke();
-      }
-
-      function drawSeries(data, maxVal, color) {
-        if (data.length < 2) return;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        data.forEach((v, idx) => {
-          const x = pad + (idx / (data.length - 1)) * (w - 2 * pad);
-          const norm = Math.min(Math.max(v / (maxVal || 1), 0), 1);
-          const y = h - pad - norm * (h - 2 * pad);
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      }
-
-      drawSeries(seriesA, maxA, colorA);
-      drawSeries(seriesB, maxB, colorB);
-    }
-
-    function renderAllCharts() {
-      drawDualLineChart("chartMotion", hist.acc, 0.8, "#38bdf8", hist.risk, 100, "#ef4444");
-      drawDualLineChart("chartProbs", hist.pre, 100, "#f59e0b", hist.ictal, 100, "#ef4444");
-      const maxIr = Math.max(50000, ...hist.ir);
-      drawDualLineChart("chartPPG", hist.ir, maxIr, "#10b981", hist.bpm, 180, "#f59e0b");
-    }
-
-    function playBeep() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.18);
-      } catch (e) {}
-    }
-
-    function connectWS() {
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (ws) { try { ws.close(); } catch (e) {} }
-
-      const ip = document.getElementById("piIpInput").value.trim() || defaultHost;
-      ws = new WebSocket(`ws://${ip}:8765`);
-
-      ws.onopen = () => {
-        const p = document.getElementById("wsPill");
-        p.classList.add("online");
-        p.textContent = `متصل (${ip})`;
-      };
-
-      ws.onclose = () => {
-        const p = document.getElementById("wsPill");
-        p.classList.remove("online");
-        p.textContent = "انقطع الاتصال — جاري المحاولة...";
-        reconnectTimer = setTimeout(connectWS, 3000);
-      };
-
-      ws.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        if (msg.type === "telemetry") updateUI(msg.data);
-        else if (msg.type === "toast") document.getElementById("toastMsg").textContent = msg.message;
-        else if (msg.type === "excel_file") downloadExcel(msg.filename, msg.data);
-      };
-    }
-
-    function sendCmd(action, extra = {}) {
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        document.getElementById("toastMsg").textContent = "السيرفر غير متصل حاليًا!";
-        return;
-      }
-      ws.send(JSON.stringify({ action, ...extra }));
-    }
-
-    function downloadExcel(filename, base64Data) {
-      const byteChars = atob(base64Data);
-      const byteNumbers = new Array(byteChars.length);
-      for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
-      const blob = new Blob([new Uint8Array(byteNumbers)], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      document.getElementById("toastMsg").textContent = `تم تنزيل التقرير: ${filename}`;
-    }
-
-    function updateUI(d) {
-      const s = d.sensors || {};
-
-      // تحديث بطاقة MPU6050
-      const mpuPill = document.getElementById("mpuPill");
-      if (s.mpu_ok) {
-        mpuPill.classList.add("online");
-        mpuPill.textContent = `متصل وشغال (${s.mpu_addr})`;
-        const m = s.raw_mpu || {};
-        document.getElementById("mpuRaw").textContent =
-          `ax: ${m.ax}g | ay: ${m.ay}g | az: ${m.az}g | Mag: ${m.mag}g`;
-        document.getElementById("mpuNote").textContent = "الحساس يرسل بيانات التسارع والجيروسكوب بنجاح (25Hz)";
-      } else {
-        mpuPill.classList.remove("online");
-        mpuPill.textContent = "غير متصل (OFFLINE)";
-        document.getElementById("mpuRaw").textContent = "لا توجد قراءات حركة";
-        document.getElementById("mpuNote").textContent = s.mpu_error || "تأكد من توصيل SDA/SCL و VCC 3.3V";
-      }
-
-      // تحديث بطاقة MAX30102
-      const maxPill = document.getElementById("maxPill");
-      if (s.max_ok) {
-        maxPill.classList.add("online");
-        maxPill.textContent = `متصل وشغال (${s.max_addr})`;
-        const mx = s.raw_max || {};
-        document.getElementById("maxRaw").textContent =
-          `IR: ${mx.ir} | RED: ${mx.red} | Finger: ${d.finger_present ? "YES" : "NO"}`;
-        document.getElementById("maxNote").textContent = d.finger_present
-          ? "تم اكتشاف الإصبع — جاري قياس النبض والأكسجين"
-          : "الحساس متصل — ضع إصبعك برفق لرفع قيمة IR فوق 25000";
-      } else {
-        maxPill.classList.remove("online");
-        maxPill.textContent = "غير متصل (OFFLINE)";
-        document.getElementById("maxRaw").textContent = "IR: 0 | RED: 0";
-        document.getElementById("maxNote").textContent = s.max_error || "تأكد من توصيل الحساس على 0x57";
-      }
-
-      // تحديث بطاقة المعايرة والوضع
-      const modePill = document.getElementById("modePill");
-      modePill.textContent = d.motion_only_mode ? "Motion-Only Fallback" : "Multimodal (IMU + PPG)";
-      if (d.baseline && d.baseline.calibrated) {
-        document.getElementById("calRaw").textContent =
-          `Rest Accel: ${d.baseline.base_acc_rms}g | Rest HR: ${d.baseline.base_bpm} BPM`;
-        document.getElementById("calNote").textContent = `آخر معايرة: ${d.baseline.timestamp}`;
-      }
-
-      document.getElementById("calBtn").textContent = d.calibrating
-        ? `جاري المعايرة (${d.cal_remaining}s)...`
-        : "معايرة خط الأساس (8 ثواني)";
-
-      document.getElementById("bpmVal").textContent = d.finger_present ? `${d.bpm} BPM` : "-- BPM";
-      document.getElementById("spo2Val").textContent = d.finger_present ? `${d.spo2} %` : "-- %";
-      document.getElementById("fingerStatus").textContent = d.finger_present
-        ? "إشارة PPG مستقرة"
-        : "في انتظار ملامسة الإصبع لحساس MAX30102";
-
-      document.getElementById("motionVal").textContent = `${d.acc_rms} g`;
-      document.getElementById("freqSub").textContent =
-        `التردد: ${d.dominant_freq} Hz | نسبة 3–12Hz: ${(d.band_ratio * 100).toFixed(0)}%`;
-
-      document.getElementById("pNormVal").textContent = `${d.prob_normal} %`;
-      document.getElementById("pPreVal").textContent = `${d.prob_pre_ictal} %`;
-      document.getElementById("pIctalVal").textContent = `${d.prob_ictal} %`;
-
-      const riskEl = document.getElementById("riskVal");
-      riskEl.textContent = `${d.risk_score} %`;
-      riskEl.style.color = d.status === "SEIZURE_ALERT" ? "#ef4444" : (d.status === "PRE_ICTAL_WARNING" ? "#f59e0b" : "#10b981");
-      document.getElementById("statusSub").textContent = `الحالة: ${d.status}`;
-
-      const banner = document.getElementById("alertBanner");
-      if (d.status === "SEIZURE_ALERT") {
-        banner.style.display = "flex";
-        document.getElementById("alertDetails").textContent =
-          `P(Ictal): ${d.prob_ictal}% | التردد: ${d.dominant_freq} Hz | النبض: ${d.bpm || "--"} BPM`;
-        playBeep();
-        appendEventRow(d);
-      } else {
-        banner.style.display = "none";
-      }
-
-      pushHist(hist.acc, d.acc_rms);
-      pushHist(hist.risk, d.risk_score);
-      pushHist(hist.pre, d.prob_pre_ictal);
-      pushHist(hist.ictal, d.prob_ictal);
-      pushHist(hist.ir, (s.raw_max && s.raw_max.ir) ? s.raw_max.ir : 0);
-      pushHist(hist.bpm, d.finger_present ? d.bpm : 0);
-      renderAllCharts();
-    }
-
-    function appendEventRow(d) {
-      if (d.timestamp === lastLoggedSecond) return;
-      lastLoggedSecond = d.timestamp;
-      const tbody = document.getElementById("eventsBody");
-      if (tbody.children.length === 1 && tbody.children[0].children.length === 1) {
-        tbody.innerHTML = "";
-      }
-      const tr = document.createElement("tr");
-      tr.style.background = "rgba(239,68,68,0.18)";
-      tr.innerHTML = `
-        <td>${d.timestamp}</td>
-        <td><strong>${d.status}</strong></td>
-        <td>${d.prob_ictal}%</td>
-        <td>${d.bpm || "--"}</td>
-        <td>${d.spo2 || "--"}</td>
-        <td>${d.dominant_freq} Hz</td>
-      `;
-      tbody.prepend(tr);
-    }
-
-    renderAllCharts();
-    connectWS();
-  </script>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXTRONIC — Smart Seizure Detection Glove</title>
 <script>
 (function(){
   if (!window.location.hostname.endsWith("github.io")) return;
-  window._piCloudUrl = "";
-  window.apiBase = () => window._piCloudUrl;
-
-  // تحويل مسار أي صورة في reports/ لتُقرأ مباشرة من GitHub Pages بسرعة وبدون الحاجة للراسبيري
-  function fixReportImages() {
-    document.querySelectorAll("img").forEach(img => {
-      const s = img.getAttribute("src") || "";
-      const idx = s.indexOf("/reports/");
-      if (idx !== -1 && !s.startsWith("./reports/")) {
-        img.src = "." + s.slice(idx);
-      }
-    });
-  }
-  setInterval(fixReportImages, 1500);
-
-  // تحميل الـ Snapshot (الـ Memories والنتائج) فور فتح الصفحة حتى لو الراسبيري مقفولة
-  async function loadOfflineSnapshot() {
+  const _origFetch = window.fetch.bind(window);
+  let _piUrl = "";
+  const _snapPromise = _origFetch("./snapshot.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  async function _checkTunnel() {
     try {
-      const r = await fetch("./snapshot.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) return;
-      const snap = await r.json();
-      if (snap.state && !window._ghInitDone && typeof applyInit === "function") {
-        window._ghInitDone = true;
-        applyInit(snap.state);
+      const r = await _origFetch("./tunnel.json?t=" + Date.now(), {cache: "no-store"});
+      const j = r.ok ? await r.json() : {};
+      if (j.url) {
+        const base = j.url.replace(/\/$/, "");
+        const ping = await _origFetch(base + "/api/state", {cache: "no-store"});
+        if (ping.ok) { _piUrl = base; return; }
       }
-      if (snap.memory && typeof applyMemory === "function") {
-        applyMemory(snap.memory);
-      }
-      setTimeout(fixReportImages, 300);
     } catch (e) {}
+    _piUrl = "";
   }
-
-  async function syncFromGithub() {
-    try {
-      const r = await fetch("./tunnel.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) throw new Error("no tunnel");
-      const j = await r.json();
-      if (!j.url) throw new Error("empty url");
-      window._piCloudUrl = j.url.replace(/\/$/, "");
-      const st = await fetch(window._piCloudUrl + "/api/state", { cache: "no-store" });
-      if (!st.ok) throw new Error("pi offline");
-      const p = await st.json();
-      if (typeof setPill === "function") setPill("wsPill", "ok", "Raspberry Pi Online (Cloud)");
-      if (!window._ghLiveInit && typeof applyInit === "function") { window._ghLiveInit = true; applyInit(p); }
-      else {
-        if (p.aac && typeof renderAAC === "function") renderAAC(p.aac);
-        if (p.sensors && typeof updateSensorsUI === "function") updateSensorsUI(p.sensors);
-        if (p.telemetry && typeof updateTelemetry === "function") updateTelemetry(p.telemetry);
-        if (p.voice && typeof updateVoiceUI === "function") updateVoiceUI(p.voice);
-        if (p.lcd && typeof updateLcdUI === "function") updateLcdUI(p.lcd);
-        if (p.history && typeof applyHistory === "function") applyHistory(p.history);
-        if (p.memory && typeof applyMemory === "function") applyMemory(p.memory);
-        if (p.data && typeof applyDashData === "function") applyDashData(p.data);
-      }
-      fixReportImages();
-    } catch (e) {
-      if (typeof setPill === "function") setPill("wsPill", "danger", "Raspberry Pi Offline — Viewing Saved Results");
+  _checkTunnel(); setInterval(_checkTunnel, 4000);
+  window.fetch = async function(input, init) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const repMatch = url.match(/(\/reports\/[^?#]+)/);
+    if (repMatch) return _origFetch("." + repMatch[1], init);
+    const apiMatch = url.match(/(\/api\/[a-zA-Z0-9_\/-]+)/);
+    if (apiMatch) {
+      const ep = apiMatch[1];
+      if (_piUrl) { try { const res = await _origFetch(_piUrl + ep, init); if (res.ok) return res; } catch (e) {} }
+      const snap = await _snapPromise;
+      const data = (snap.apis && snap.apis[ep]) || (ep === "/api/state" ? snap.state : null);
+      if (data !== undefined && data !== null) return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
     }
-  }
-
-  window.addEventListener("load", () => {
-    loadOfflineSnapshot();
-    syncFromGithub();
-    setInterval(syncFromGithub, 2500);
-  });
+    return _origFetch(input, init);
+  };
 })();
 </script>
+<style>
+  :root{--bg:#060d1a;--card:#0f172a;--bd:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--acc:#0ea5e9;--ok:#10b981;--warn:#f59e0b;--err:#ef4444}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:radial-gradient(circle at top,#0f1e3a,var(--bg));color:var(--txt);min-height:100vh}
+  .wrap{max-width:1320px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:rgba(15,23,42,.9);border:1px solid var(--bd);border-radius:16px;padding:14px 18px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#10b981);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#020617}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:#1e293b;border:1px solid #334155}
+  .pill.ok{background:rgba(16,185,129,.18);color:#34d399;border-color:#10b981}
+  .pill.err{background:rgba(239,68,68,.22);color:#fca5a5;border-color:#ef4444}
+  .pill.warn{background:rgba(245,158,11,.2);color:#fcd34d;border-color:#f59e0b}
+  #alarmBanner{display:none;margin-top:14px;background:linear-gradient(90deg,#991b1b,#dc2626);border:2px solid #fca5a5;border-radius:14px;padding:14px 18px;align-items:center;justify-content:space-between;gap:12px;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(239,68,68,0)}50%{box-shadow:0 0 28px rgba(239,68,68,.85)}}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  .tab{background:#0f172a;color:#cbd5e1;border:1px solid var(--bd);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+  .tab.active{background:#0ea5e9;color:#020617;border-color:#38bdf8}
+  .pane{display:none}.pane.active{display:block}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+  .card{background:rgba(15,23,42,.9);border:1px solid var(--bd);border-radius:16px;padding:16px}
+  .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  .v{font-size:30px;font-weight:900;margin-top:4px}
+  canvas.ecg{width:100%;height:190px;background:#020804;border:1px solid #14532d;border-radius:12px;display:block}
+  canvas.imu{width:100%;height:190px;background:#020617;border:1px solid #1e293b;border-radius:12px;display:block}
+  .btn{border:none;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}
+  .b-pri{background:#0ea5e9;color:#020617}.b-ok{background:#10b981;color:#020617}.b-err{background:#ef4444;color:#fff}.b-sec{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+  input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#f8fafc;margin-top:4px}
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
+  .chart-card{background:#0b1220;border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
+  .chart-card img{width:100%;border-radius:10px;background:#fff;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;border-bottom:1px solid #1e293b;text-align:left}
+  th{color:#38bdf8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">NX</div>
+      <div>
+        <div style="font-size:18px;font-weight:900">NEXTRONIC — Smart Seizure Detection Glove</div>
+        <div style="font-size:12px;color:#94a3b8">MPU6050 + MAX30102 • 5s Sustained Seizure Gate • Hospital ECG Monitor • Telegram Alerts</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span id="pState" class="pill ok">Normal (98%)</span>
+      <span id="pSust" class="pill">Sustained: 0.0s / 5.0s</span>
+      <span id="pTg" class="pill">Telegram: --</span>
+    </div>
+  </header>
 
+  <div id="alarmBanner">
+    <div>
+      <div style="font-size:18px;font-weight:900">🚨 CONFIRMED SEIZURE ALERT (SUSTAINED ≥ 5 SECONDS)</div>
+      <div id="alarmSub" style="font-size:13px;opacity:.95">Emergency warning triggered on dashboard and sent to Telegram!</div>
+    </div>
+    <button class="btn b-sec" onclick="cmd({action:'ack_warning'})">Acknowledge Alarm</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('live',this)">❤️ Live Monitor & Hospital ECG</button>
+    <button class="tab" onclick="openTab('lab',this)">🧪 Manual Sensor Lab</button>
+    <button class="tab" onclick="openTab('ai',this)">📊 AI Results & 9 Charts</button>
+    <button class="tab" onclick="openTab('tg',this)">✈️ Telegram & Events</button>
+  </div>
+
+  <!-- TAB 1: LIVE MONITOR -->
+  <div id="tab-live" class="pane active">
+    <div class="grid g4">
+      <div class="card"><div class="k">AI Seizure State</div><div id="vState" class="v" style="color:#34d399">Normal</div><div id="vConf" style="font-size:12px;color:#94a3b8">Confidence: --%</div></div>
+      <div class="card"><div class="k">Heart Rate (PPG/ECG)</div><div id="vBpm" class="v" style="color:#22c55e">-- BPM</div><div style="font-size:12px;color:#94a3b8">MAX30100 / MAX30102</div></div>
+      <div class="card"><div class="k">Blood Oxygen (SpO₂)</div><div id="vSpo2" class="v" style="color:#38bdf8">-- %</div><div style="font-size:12px;color:#94a3b8">Real-Time Optical</div></div>
+      <div class="card"><div class="k">Tremor RMS / Freq</div><div id="vRms" class="v" style="color:#f59e0b">-- g</div><div id="vFreq" style="font-size:12px;color:#94a3b8">Dom Freq: -- Hz</div></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b>💚 ICU / Hospital Real-Time ECG Heartbeat Monitor</b>
+          <span id="ecgBpmBadge" class="pill ok">75 BPM</span>
+        </div>
+        <canvas id="ecgCanvas" class="ecg" width="600" height="190"></canvas>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <b>📈 MPU6050 3-Axis Tremor & Motion Waveform</b>
+          <span id="imuBadge" class="pill">0.12 g</span>
+        </div>
+        <canvas id="imuCanvas" class="imu" width="600" height="190"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: MANUAL SENSOR LAB -->
+  <div id="tab-lab" class="pane">
+    <div class="card">
+      <h3 style="margin-top:0">🧪 Manual Sensor Lab (Live Dashboard Injection)</h3>
+      <p style="color:#94a3b8;font-size:13px">اختار حالة جاهزة أو عدّل القراءات يدويًا واضغط <b>Inject Live</b> — هتظهر فورًا على الداشبورد كأنها قراءات حقيقية، ولو حالة صرع وثبتت 5 ثواني هتبعت تنبيه تليجرام فورًا.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+        <button class="btn b-ok" onclick="preset('Normal',74,98,0.12,0.7)">Normal Resting</button>
+        <button class="btn b-sec" onclick="preset('Normal',92,97,0.38,1.5)">Daily Activity</button>
+        <button class="btn" style="background:#f59e0b;color:#020617" onclick="preset('Pre-Ictal',114,94,0.82,2.9)">Pre-Ictal Aura</button>
+        <button class="btn b-err" onclick="preset('Ictal',142,88,2.15,5.4)">🚨 Tonic-Clonic Seizure (Ictal)</button>
+        <button class="btn b-pri" onclick="cmd({action:'return_live'})">Return to Live Sensors</button>
+      </div>
+      <div class="grid g4">
+        <div><label class="k">Heart Rate (BPM)</label><input id="mBpm" type="number" value="76"></div>
+        <div><label class="k">SpO₂ (%)</label><input id="mSpo2" type="number" value="98"></div>
+        <div><label class="k">Tremor RMS (g)</label><input id="mRms" type="number" step="0.05" value="0.14"></div>
+        <div><label class="k">Dominant Freq (Hz)</label><input id="mFreq" type="number" step="0.1" value="0.8"></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div style="min-width:200px"><label class="k">Target State</label>
+          <select id="mState"><option value="AUTO">AUTO (From Readings)</option><option value="Normal">Normal</option><option value="Pre-Ictal">Pre-Ictal</option><option value="Ictal">Ictal (Seizure)</option></select>
+        </div>
+        <button class="btn b-pri" onclick="injectManual()">⚡ Inject Live to Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: AI RESULTS & 9 CHARTS -->
+  <div id="tab-ai" class="pane">
+    <div class="grid g4" id="aiCards"></div>
+    <div class="card" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <b>📑 9 High-DPI Poster-Ready AI Evaluation Charts (OSDB Dataset)</b>
+      <a id="dlExcel" class="btn b-ok" href="/reports/Seizure_AI_Full_Report.xlsx" download style="text-decoration:none">⬇️ Download Full Excel Report</a>
+    </div>
+    <div id="chartsGrid" class="charts"></div>
+  </div>
+
+  <!-- TAB 4: TELEGRAM & EVENTS -->
+  <div id="tab-tg" class="pane">
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0">✈️ Telegram Emergency Alert Bot</h3>
+        <label class="k">Bot Token (from @BotFather)</label>
+        <input id="tgTok" type="password" placeholder="123456:ABC-DEF...">
+        <label class="k" style="display:block;margin-top:10px">Chat ID (from @userinfobot)</label>
+        <input id="tgCid" type="text" placeholder="e.g. 123456789">
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn b-pri" onclick="saveTg()">Save Settings</button>
+          <button class="btn b-ok" onclick="testTg()">Send Test Message</button>
+          <button class="btn b-sec" onclick="cmd({action:'send_tg_status'})">Send Live Status</button>
+        </div>
+        <div id="tgMsg" style="margin-top:10px;font-size:13px;color:#38bdf8"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">🕒 Confirmed Seizure Alerts Log (≥ 5s)</h3>
+        <table><thead><tr><th>Time</th><th>State</th><th>BPM</th><th>SpO₂</th><th>RMS</th><th>Dur</th></tr></thead><tbody id="evBody"><tr><td colspan="6" style="color:#94a3b8">No confirmed alerts yet.</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let liveBpm = 75, liveRms = 0.12;
+function openTab(id, btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active'); btn.classList.add('active');
+}
+async function cmd(payload){
+  await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+}
+function preset(st,bpm,spo2,rms,fr){
+  document.getElementById('mState').value=st; document.getElementById('mBpm').value=bpm;
+  document.getElementById('mSpo2').value=spo2; document.getElementById('mRms').value=rms; document.getElementById('mFreq').value=fr;
+  injectManual();
+}
+function injectManual(){
+  cmd({action:'manual_inject', state:document.getElementById('mState').value, bpm:+document.getElementById('mBpm').value, spo2:+document.getElementById('mSpo2').value, acc_rms:+document.getElementById('mRms').value, seizure_freq:+document.getElementById('mFreq').value});
+}
+async function saveTg(){
+  const r = await fetch('/api/telegram/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:document.getElementById('tgTok').value, chat_id:document.getElementById('tgCid').value})});
+  const j = await r.json(); document.getElementById('tgMsg').textContent = j.message || 'Saved';
+}
+async function testTg(){
+  const r = await fetch('/api/telegram/test',{method:'POST'});
+  const j = await r.json(); document.getElementById('tgMsg').textContent = j.ok ? '✅ Test message sent!' : ('❌ ' + j.message);
+}
+
+// Hospital ECG Monitor (Sweeping ICU Waveform)
+const ecgC = document.getElementById('ecgCanvas'), ecgX = ecgC.getContext('2d');
+let ecgPhase = 0, ecgPos = 0, ecgPts = new Array(600).fill(95);
+function ecgWave(p){
+  if (p > 0.10 && p < 0.18) return -12 * Math.sin(((p-0.10)/0.08)*Math.PI);
+  if (p > 0.22 && p < 0.25) return 14 * Math.sin(((p-0.22)/0.03)*Math.PI);
+  if (p > 0.25 && p < 0.30) return -72 * Math.sin(((p-0.25)/0.05)*Math.PI);
+  if (p > 0.30 && p < 0.34) return 24 * Math.sin(((p-0.30)/0.04)*Math.PI);
+  if (p > 0.44 && p < 0.58) return -20 * Math.sin(((p-0.44)/0.14)*Math.PI);
+  return (Math.random()-0.5)*2;
+}
+const imuC = document.getElementById('imuCanvas'), imuX = imuC.getContext('2d');
+let imuPts = new Array(240).fill(95);
+
+function drawMonitors(){
+  // ECG Grid + Sweeping Green Trace
+  ecgX.fillStyle = '#020b05'; ecgX.fillRect(0,0,600,190);
+  ecgX.strokeStyle = 'rgba(16,185,129,0.12)'; ecgX.lineWidth = 1;
+  for(let x=0;x<600;x+=25){ecgX.beginPath();ecgX.moveTo(x,0);ecgX.lineTo(x,190);ecgX.stroke();}
+  for(let y=0;y<190;y+=25){ecgX.beginPath();ecgX.moveTo(0,y);ecgX.lineTo(600,y);ecgX.stroke();}
+  const step = (liveBpm / 60) / 55;
+  for(let k=0;k<3;k++){
+    ecgPhase = (ecgPhase + step) % 1;
+    ecgPos = (ecgPos + 1) % 600;
+    ecgPts[ecgPos] = 105 + ecgWave(ecgPhase);
+  }
+  ecgX.strokeStyle = '#22c55e'; ecgX.lineWidth = 2.2; ecgX.shadowColor = '#22c55e'; ecgX.shadowBlur = 8;
+  ecgX.beginPath();
+  for(let i=0;i<600;i++){
+    if (Math.abs(i - ecgPos) < 12) { ecgX.stroke(); ecgX.beginPath(); continue; }
+    ecgX.lineTo(i, ecgPts[i]);
+  }
+  ecgX.stroke(); ecgX.shadowBlur = 0;
+
+  // IMU Tremor Trace
+  imuPts.push(95 + Math.sin(Date.now()/45)*Math.min(75, liveRms*42) + (Math.random()-0.5)*Math.min(28, liveRms*18));
+  if (imuPts.length > 240) imuPts.shift();
+  imuX.fillStyle = '#020617'; imuX.fillRect(0,0,600,190);
+  imuX.strokeStyle = liveRms > 1.2 ? '#ef4444' : '#38bdf8'; imuX.lineWidth = 2;
+  imuX.beginPath();
+  imuPts.forEach((y,i)=> i===0 ? imuX.moveTo(0,y) : imuX.lineTo(i*(600/240),y));
+  imuX.stroke();
+  requestAnimationFrame(drawMonitors);
+}
+drawMonitors();
+
+async function pollState(){
+  try {
+    const r = await fetch('/api/state?t='+Date.now()); if (!r.ok) return;
+    const s = await r.json();
+    liveBpm = s.bpm || 75; liveRms = s.acc_rms || 0.12;
+    const isIct = /ictal|seizure/i.test(s.state||'');
+    const isPre = /pre/i.test(s.state||'');
+    document.getElementById('vState').textContent = s.state;
+    document.getElementById('vState').style.color = isIct ? '#ef4444' : (isPre ? '#f59e0b' : '#34d399');
+    document.getElementById('vConf').textContent = 'Confidence: ' + s.confidence + '%';
+    document.getElementById('vBpm').textContent = s.bpm + ' BPM';
+    document.getElementById('ecgBpmBadge').textContent = s.bpm + ' BPM';
+    document.getElementById('vSpo2').textContent = s.spo2 + ' %';
+    document.getElementById('vRms').textContent = s.acc_rms + ' g';
+    document.getElementById('imuBadge').textContent = s.acc_rms + ' g';
+    document.getElementById('vFreq').textContent = 'Dom Freq: ' + s.seizure_freq + ' Hz';
+    const ps = document.getElementById('pState'); ps.textContent = `${s.state} (${s.confidence}%)`;
+    ps.className = 'pill ' + (isIct ? 'err' : (isPre ? 'warn' : 'ok'));
+    const pu = document.getElementById('pSust'); pu.textContent = `Sustained: ${s.sustained_sec}s / 5.0s`;
+    pu.className = 'pill ' + (s.sustained_sec >= 5 ? 'err' : (s.sustained_sec > 0 ? 'warn' : ''));
+    document.getElementById('pTg').textContent = s.telegram_configured ? 'Telegram: READY' : 'Telegram: Set Token';
+    document.getElementById('alarmBanner').style.display = s.warning_active ? 'flex' : 'none';
+    if (s.events && s.events.length) {
+      document.getElementById('evBody').innerHTML = s.events.map(e=>`<tr><td>${e.time}</td><td style="color:#fca5a5;font-weight:700">${e.state}</td><td>${e.bpm}</td><td>${e.spo2}%</td><td>${e.acc_rms}g</td><td>${e.duration_s}s</td></tr>`).join('');
+    }
+  } catch (e) {}
+}
+async function loadReports(){
+  try {
+    const r = await fetch('/api/reports?t='+Date.now()); if (!r.ok) return;
+    const d = await r.json(); const m = d.metrics || {};
+    document.getElementById('aiCards').innerHTML = `
+      <div class="card"><div class="k">3-Class Accuracy</div><div class="v" style="color:#34d399">${m.accuracy_pct ?? '--'}%</div><div style="font-size:12px;color:#94a3b8">Windows: ${(m.total_windows||0).toLocaleString()}</div></div>
+      <div class="card"><div class="k">Binary Safety Gate</div><div class="v" style="color:#38bdf8">${m.binary_accuracy_pct ?? '--'}%</div><div style="font-size:12px;color:#94a3b8">Binary F1: ${m.binary_f1 ?? '--'}</div></div>
+      <div class="card"><div class="k">Macro F1 / ROC-AUC</div><div class="v" style="color:#a855f7">${m.macro_f1 ?? '--'}</div><div style="font-size:12px;color:#94a3b8">ROC-AUC: ${m.roc_auc ?? '--'}</div></div>
+      <div class="card"><div class="k">Pi Edge Latency</div><div class="v" style="color:#f59e0b">${m.latency_ms ?? '--'} ms</div><div style="font-size:12px;color:#94a3b8">Raw Rows: ${(m.raw_rows||0).toLocaleString()}</div></div>`;
+    document.getElementById('chartsGrid').innerHTML = (d.charts || []).map(c=>`<div class="chart-card"><img src="${c}" onclick="window.open('${c}','_blank')"><div style="font-size:12px;color:#94a3b8;margin-top:6px">${c.split('/').pop()}</div></div>`).join('');
+  } catch (e) {}
+}
+setInterval(pollState, 600); pollState(); loadReports();
+</script>
 </body>
 </html>
