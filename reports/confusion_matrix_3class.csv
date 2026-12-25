@@ -1,4 +1,4 @@
-actual\pred,Normal,Pre-Ictal,Ictal
-Normal,1346,129,70
-Pre-Ictal,488,456,27
-Ictal,37,247,423
+Actual \ Predicted,NORMAL,PRE_ICTAL,ICTAL
+NORMAL,740,131,9
+PRE_ICTAL,84,758,38
+ICTAL,18,108,754

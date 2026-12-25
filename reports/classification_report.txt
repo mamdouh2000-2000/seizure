@@ -1,0 +1,9 @@
+              precision    recall  f1-score   support
+
+      NORMAL     0.8789    0.8409    0.8595       880
+   PRE_ICTAL     0.7603    0.8614    0.8077       880
+       ICTAL     0.9413    0.8568    0.8971       880
+
+    accuracy                         0.8530      2640
+   macro avg     0.8602    0.8530    0.8547      2640
+weighted avg     0.8602    0.8530    0.8547      2640

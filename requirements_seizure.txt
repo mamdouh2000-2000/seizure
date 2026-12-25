@@ -1,0 +1,10 @@
+numpy
+pandas
+scipy
+scikit-learn
+joblib
+matplotlib
+openpyxl
+websockets
+smbus2
+google-genai

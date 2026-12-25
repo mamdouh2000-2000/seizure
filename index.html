@@ -1,315 +1,1137 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NEXTRONIC — Smart Seizure Detection Glove</title>
-<script>
-(function(){
-  if (!window.location.hostname.endsWith("github.io")) return;
-  const _origFetch = window.fetch.bind(window);
-  let _piUrl = "";
-  const _snapPromise = _origFetch("./snapshot.json?t=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-  async function _checkTunnel() {
-    try {
-      const r = await _origFetch("./tunnel.json?t=" + Date.now(), {cache: "no-store"});
-      const j = r.ok ? await r.json() : {};
-      if (j.url) {
-        const base = j.url.replace(/\/$/, "");
-        const ping = await _origFetch(base + "/api/state", {cache: "no-store"});
-        if (ping.ok) { _piUrl = base; return; }
-      }
-    } catch (e) {}
-    _piUrl = "";
-  }
-  _checkTunnel(); setInterval(_checkTunnel, 4000);
-  window.fetch = async function(input, init) {
-    const url = typeof input === "string" ? input : (input && input.url) || "";
-    const repMatch = url.match(/(\/reports\/[^?#]+)/);
-    if (repMatch) return _origFetch("." + repMatch[1], init);
-    const apiMatch = url.match(/(\/api\/[a-zA-Z0-9_\/-]+)/);
-    if (apiMatch) {
-      const ep = apiMatch[1];
-      if (_piUrl) { try { const res = await _origFetch(_piUrl + ep, init); if (res.ok) return res; } catch (e) {} }
-      const snap = await _snapPromise;
-      const data = (snap.apis && snap.apis[ep]) || (ep === "/api/state" ? snap.state : null);
-      if (data !== undefined && data !== null) return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXTRONIC Seizure Guard v3 — Smart Wearable Seizure Detection Glove</title>
+  <script>
+  // Universal Hybrid Cloud / Offline Interceptor for GitHub Pages (24/7 operation)
+  (function(){
+    if (!window.location.hostname.endsWith("github.io")) return;
+    const _origFetch = window.fetch.bind(window);
+    let _piUrl = "";
+    window.__NX_CLOUD_STATE = "OFFLINE_SNAPSHOT";
+    const _snapPromise = _origFetch("./snapshot.json?t=" + Date.now(), {cache: "no-store"})
+      .then(r => r.ok ? r.json() : {}).catch(() => ({}));
+
+    async function _checkTunnel() {
+      try {
+        const r = await _origFetch("./tunnel.json?t=" + Date.now(), {cache: "no-store"});
+        const j = r.ok ? await r.json() : {};
+        if (j.url) {
+          const base = j.url.replace(/\/$/, "");
+          const ping = await _origFetch(base + "/api/state", {cache: "no-store"});
+          if (ping.ok) { _piUrl = base; window.__NX_CLOUD_STATE = "CLOUD_LIVE"; return; }
+        }
+      } catch (e) {}
+      _piUrl = "";
+      window.__NX_CLOUD_STATE = "OFFLINE_SNAPSHOT";
     }
-    return _origFetch(input, init);
-  };
-})();
-</script>
-<style>
-  :root{--bg:#060d1a;--card:#0f172a;--bd:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--acc:#0ea5e9;--ok:#10b981;--warn:#f59e0b;--err:#ef4444}
-  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  body{margin:0;background:radial-gradient(circle at top,#0f1e3a,var(--bg));color:var(--txt);min-height:100vh}
-  .wrap{max-width:1320px;margin:0 auto;padding:16px}
-  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:rgba(15,23,42,.9);border:1px solid var(--bd);border-radius:16px;padding:14px 18px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#10b981);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#020617}
-  .pills{display:flex;flex-wrap:wrap;gap:8px}
-  .pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:#1e293b;border:1px solid #334155}
-  .pill.ok{background:rgba(16,185,129,.18);color:#34d399;border-color:#10b981}
-  .pill.err{background:rgba(239,68,68,.22);color:#fca5a5;border-color:#ef4444}
-  .pill.warn{background:rgba(245,158,11,.2);color:#fcd34d;border-color:#f59e0b}
-  #alarmBanner{display:none;margin-top:14px;background:linear-gradient(90deg,#991b1b,#dc2626);border:2px solid #fca5a5;border-radius:14px;padding:14px 18px;align-items:center;justify-content:space-between;gap:12px;animation:pulse 1s infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(239,68,68,0)}50%{box-shadow:0 0 28px rgba(239,68,68,.85)}}
-  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-  .tab{background:#0f172a;color:#cbd5e1;border:1px solid var(--bd);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
-  .tab.active{background:#0ea5e9;color:#020617;border-color:#38bdf8}
-  .pane{display:none}.pane.active{display:block}
-  .grid{display:grid;gap:14px}
-  .g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
-  .g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
-  .card{background:rgba(15,23,42,.9);border:1px solid var(--bd);border-radius:16px;padding:16px}
-  .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
-  .v{font-size:30px;font-weight:900;margin-top:4px}
-  canvas.ecg{width:100%;height:190px;background:#020804;border:1px solid #14532d;border-radius:12px;display:block}
-  canvas.imu{width:100%;height:190px;background:#020617;border:1px solid #1e293b;border-radius:12px;display:block}
-  .btn{border:none;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}
-  .b-pri{background:#0ea5e9;color:#020617}.b-ok{background:#10b981;color:#020617}.b-err{background:#ef4444;color:#fff}.b-sec{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
-  input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#020617;color:#f8fafc;margin-top:4px}
-  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
-  .chart-card{background:#0b1220;border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
-  .chart-card img{width:100%;border-radius:10px;background:#fff;cursor:pointer}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{padding:8px 10px;border-bottom:1px solid #1e293b;text-align:left}
-  th{color:#38bdf8}
-</style>
+    _checkTunnel();
+    setInterval(_checkTunnel, 4500);
+
+    window.fetch = async function(input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const repMatch = url.match(/(\/reports\/[^?#]+)/);
+      if (repMatch) {
+        if (_piUrl) {
+          try { const lr = await _origFetch(_piUrl + repMatch[1], init); if (lr.ok) return lr; } catch (e) {}
+        }
+        return _origFetch("." + repMatch[1], init);
+      }
+      const apiMatch = url.match(/(\/api\/[a-zA-Z0-9_\/-]+)/);
+      if (apiMatch) {
+        const ep = apiMatch[1];
+        if (_piUrl) {
+          try { const lr = await _origFetch(_piUrl + ep, init); if (lr.ok) return lr; } catch (e) {}
+        }
+        const snap = await _snapPromise;
+        const data = (snap.apis && snap.apis[ep]) || (ep === "/api/state" ? snap.state_payload : null);
+        if (data !== undefined && data !== null) {
+          return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+      }
+      return _origFetch(input, init);
+    };
+
+    setInterval(() => {
+      document.querySelectorAll("img[src]").forEach(el => {
+        const s = el.getAttribute("src") || "";
+        const m = s.match(/(\/reports\/[^?#]+)/);
+        if (m && !s.startsWith("./reports/")) el.setAttribute("src", "." + m[1]);
+      });
+      document.querySelectorAll("a[href]").forEach(el => {
+        const s = el.getAttribute("href") || "";
+        const m = s.match(/(\/reports\/[^?#]+)/);
+        if (m && !s.startsWith("./reports/")) el.setAttribute("href", "." + m[1]);
+      });
+    }, 1000);
+  })();
+  </script>
+  <style>
+    :root {
+      --bg: #040914;
+      --bg-grad:
+        radial-gradient(circle at 10% 8%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(239, 68, 68, 0.08), transparent 42%),
+        #040914;
+      --panel: rgba(13, 22, 40, 0.88);
+      --surface: #070f1f;
+      --border: rgba(148, 163, 184, 0.17);
+      --text: #f1f5f9;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --violet: #a78bfa;
+      --radius: 18px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+    * { box-sizing: border-box; font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg-grad); background-attachment: fixed;
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070d1b; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+
+    .app { max-width: 1480px; margin: 0 auto; padding: 20px 24px 72px; }
+    @media (max-width: 768px) { .app { padding: 14px 12px 54px; } }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 22px; margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 15px; max-width: 780px; }
+    .brand-logo {
+      width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, #059669, #0284c7);
+      display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; color: #fff;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.34); letter-spacing: 0.5px;
+    }
+    .brand h1 { margin: 0; font-size: 1.32rem; font-weight: 900; letter-spacing: -0.2px; }
+    .brand .subtitle { margin: 3px 0 0; font-size: 0.84rem; color: #7dd3fc; font-weight: 600; }
+    .brand .net-sub { margin: 3px 0 0; font-size: 0.75rem; color: var(--muted); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; border: 1px solid rgba(148,163,184,0.24);
+      background: rgba(30,41,59,0.72); color: #cbd5e1; white-space: nowrap;
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .pill.ok { background: rgba(16,185,129,0.16); color: #6ee7b7; border-color: rgba(16,185,129,0.45); }
+    .pill.ok .dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .pill.info { background: rgba(56,189,248,0.16); color: #7dd3fc; border-color: rgba(56,189,248,0.45); }
+    .pill.info .dot { background: var(--cyan); }
+    .pill.warn { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
+    .pill.warn .dot { background: var(--amber); }
+    .pill.danger { background: rgba(239,68,68,0.2); color: #fca5a5; border-color: rgba(239,68,68,0.55); }
+    .pill.danger .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #0a1224; color: var(--soft);
+      padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 0.83rem;
+      cursor: pointer; transition: 0.18s;
+    }
+    .tab-btn:hover { border-color: var(--cyan); color: #fff; }
+    .tab-btn.active { background: rgba(16,185,129,0.18); border-color: var(--emerald); color: #fff; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button.btn, a.btn {
+      border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.8rem;
+      cursor: pointer; transition: 0.16s; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none;
+    }
+    button.btn:hover, a.btn:hover { filter: brightness(1.09); transform: translateY(-1px); }
+    .btn-ok { background: var(--emerald); color: #022c22; }
+    .btn-cyan { background: var(--cyan); color: #082f49; }
+    .btn-warn { background: var(--amber); color: #271500; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-violet { background: var(--violet); color: #1e1b4b; }
+    .btn-ghost { background: #1e293b; color: #e2e8f0; border: 1px solid var(--border); }
+
+    .alert-banner {
+      display: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      padding: 16px 22px; border-radius: 16px; margin-bottom: 18px;
+      background: linear-gradient(90deg, #7f1d1d, #dc2626, #991b1b);
+      border: 2px solid #fca5a5; color: #fff; animation: pulseRed 1s infinite alternate;
+    }
+    .alert-banner.show { display: flex; }
+    @keyframes pulseRed { from { box-shadow: 0 0 10px rgba(239,68,68,0.4); } to { box-shadow: 0 0 32px rgba(239,68,68,0.95); } }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .section-block { margin-bottom: 22px; }
+    .section-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 10px; margin-bottom: 12px; padding-bottom: 7px; border-bottom: 1px solid rgba(148,163,184,0.14);
+    }
+    .eyebrow { font-size: 0.71rem; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: var(--emerald); }
+    .stitle { margin: 2px 0 0; font-size: 1.12rem; font-weight: 800; color: #f8fafc; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .card-head h3 { margin: 0; font-size: 0.98rem; font-weight: 800; color: #f8fafc; }
+    .card-sub { font-size: 0.77rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+    @media (max-width: 1120px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 580px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 19px; position: relative; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--emerald), var(--cyan)); }
+    .kpi .kl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .kpi .kv { font-size: 1.72rem; font-weight: 800; margin: 7px 0 3px; letter-spacing: -0.4px; }
+    .kpi .ks { font-size: 0.75rem; color: var(--soft); }
+
+    /* Hardware Status Cards */
+    .hw-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 17px; position: relative; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .hw-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: #475569; }
+    .hw-card.online::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .hw-card.warn::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .hw-card.offline::before { background: linear-gradient(90deg, #ef4444, #991b1b); }
+    .hw-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .hw-name { font-weight: 800; font-size: 0.88rem; color: #f8fafc; }
+    .hw-meta { font-size: 0.73rem; color: var(--muted); font-family: Consolas, monospace; margin-bottom: 6px; }
+    .hw-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; font-size: 0.75rem; color: var(--soft); font-family: Consolas, monospace; }
+    .hw-kv span b { color: #f8fafc; }
+
+    /* Sustained Seizure Progress Bar */
+    .gate-bar-bg { width: 100%; height: 12px; border-radius: 999px; background: #0f172a; border: 1px solid var(--border); overflow: hidden; margin-top: 8px; }
+    .gate-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.2s linear; }
+
+    /* Hospital Bedside Cardiac Pulse Monitor (Exact MediMate Style) */
+    .ecg-card {
+      background: linear-gradient(160deg, rgba(4, 16, 20, 0.96), rgba(7, 14, 29, 0.96));
+      border: 1px solid rgba(16, 185, 129, 0.34); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 0 38px rgba(16, 185, 129, 0.05);
+      margin-bottom: 18px;
+    }
+    .ecg-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: stretch; }
+    @media (max-width: 900px) { .ecg-layout { grid-template-columns: 1fr; } }
+    .ecg-screen { position: relative; border-radius: 13px; overflow: hidden; border: 1px solid rgba(16, 185, 129, 0.25); background: #020a0d; min-height: 200px; }
+    #ecgCanvas { width: 100%; height: 202px; display: block; }
+    .ecg-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px;
+      pointer-events: none; font-family: Consolas, monospace; font-size: 0.85rem; font-weight: 700;
+      letter-spacing: 0.8px; color: #fcd34d; text-shadow: 0 2px 12px #000;
+    }
+    .ecg-side {
+      background: rgba(2, 10, 14, 0.86); border: 1px solid rgba(16, 185, 129, 0.24);
+      border-radius: 13px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .ecg-bpm-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .ecg-bpm-num { font-size: 2.65rem; font-weight: 900; color: #34d399; font-family: Consolas, monospace; line-height: 1; }
+    .ecg-bpm-num.off { color: #64748b; }
+    .ecg-heart { width: 24px; height: 24px; fill: #ef4444; animation: heartBeat 0.9s infinite; }
+    .ecg-heart.off { fill: #475569; animation: none; }
+    @keyframes heartBeat { 0%,100%{transform:scale(1)} 25%{transform:scale(1.22)} 45%{transform:scale(0.96)} }
+    .ecg-substats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ecg-substats .box { background: #07131a; border: 1px solid rgba(148,163,184,0.16); border-radius: 10px; padding: 8px; font-size: 0.72rem; color: var(--muted); }
+    .ecg-substats .box strong { display: block; font-size: 1rem; color: #7dd3fc; font-family: Consolas, monospace; margin-top: 2px; }
+    .ecg-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ecg-modes button {
+      border: 1px solid rgba(16,185,129,0.28); background: #07131a; color: #94a3b8;
+      border-radius: 8px; padding: 6px 4px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .ecg-modes button.active { background: rgba(16,185,129,0.24); color: #6ee7b7; border-color: #10b981; }
+
+    canvas.graph { width: 100%; height: 175px; background: #050c1a; border: 1px solid rgba(148,163,184,0.14); border-radius: 12px; display: block; }
+    .legend { display: flex; gap: 10px; font-size: 0.72rem; color: var(--muted); flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 10px; height: 3px; display: inline-block; border-radius: 2px; }
+
+    .sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .sim-btn {
+      text-align: left; background: #081226; border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 13px; cursor: pointer; transition: 0.16s; color: #f8fafc;
+    }
+    .sim-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .sim-btn .st { display: block; font-weight: 800; font-size: 0.84rem; }
+    .sim-btn .sd { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .prob-row { margin-bottom: 10px; }
+    .prob-top { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
+    .prob-track { height: 10px; background: #070e1d; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+    .prob-fill { height: 100%; border-radius: 99px; transition: width 0.25s; }
+
+    .advice-list { margin: 10px 0; padding-left: 18px; color: var(--soft); font-size: 0.84rem; }
+    .advice-list li { margin-bottom: 6px; }
+    .tip-box { background: rgba(56,189,248,0.10); border: 1px solid rgba(56,189,248,0.3); border-radius: 12px; padding: 10px 13px; font-size: 0.82rem; color: #e2e8f0; }
+
+    .chat-feed {
+      height: 260px; overflow-y: auto; background: #060d1c; border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;
+    }
+    .msg { max-width: 86%; padding: 10px 14px; border-radius: 13px; font-size: 0.84rem; white-space: pre-wrap; line-height: 1.5; }
+    .msg.user { align-self: flex-end; background: rgba(2,132,199,0.28); border: 1px solid rgba(56,189,248,0.45); }
+    .msg.assistant { align-self: flex-start; background: rgba(15,23,42,0.95); border: 1px solid rgba(16,185,129,0.35); }
+    .msg .mm { font-size: 0.69rem; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      background: #070e1d; border: 1px solid #334155; color: #f8fafc; border-radius: 10px;
+      padding: 9px 12px; font-size: 0.84rem; outline: none; width: 100%;
+    }
+    input:focus, textarea:focus { border-color: var(--cyan); }
+    .field label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--soft); margin-bottom: 4px; font-weight: 600; }
+    .field input[type="range"] { width: 100%; accent-color: #38bdf8; }
+
+    .table-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid rgba(148,163,184,0.14); text-align: left; }
+    th { color: var(--cyan); background: #070f1f; font-weight: 800; position: sticky; top: 0; }
+
+    .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1080px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 660px) { .gallery { grid-template-columns: 1fr; } }
+    .gcard { background: #081122; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+    .gcard img { width: 100%; height: 215px; object-fit: contain; background: #fff; cursor: zoom-in; }
+    .gcard .gf { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(2,6,18,0.92); display: none;
+      flex-direction: column; align-items: center; justify-content: center; z-index: 999; padding: 20px;
+    }
+    #lightbox.show { display: flex; }
+    #lightbox img { max-width: 96%; max-height: 86vh; border-radius: 12px; background: #fff; }
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; border: 1px solid var(--cyan);
+      color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 0.82rem; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 1000; display: none;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
     <div class="brand">
-      <div class="logo">NX</div>
+      <div class="brand-logo">NX</div>
       <div>
-        <div style="font-size:18px;font-weight:900">NEXTRONIC — Smart Seizure Detection Glove</div>
-        <div style="font-size:12px;color:#94a3b8">MPU6050 + MAX30102 • 5s Sustained Seizure Gate • Hospital ECG Monitor • Telegram Alerts</div>
+        <h1>NEXTRONIC Seizure Guard v3</h1>
+        <div class="subtitle">Smart Wearable Glove for Real-Time Seizure Detection Using Edge AI &amp; Optical PPG</div>
+        <div class="net-sub" id="netSub">MPU6050 (25Hz IMU) &middot; MAX30100/102 (Optical PPG) &middot; Compiled Fast-Forest ML &middot; 5–9s Sustained Telegram Gate</div>
       </div>
     </div>
     <div class="pills">
-      <span id="pState" class="pill ok">Normal (98%)</span>
-      <span id="pSust" class="pill">Sustained: 0.0s / 5.0s</span>
-      <span id="pTg" class="pill">Telegram: --</span>
+      <span class="pill info" id="pillConn"><span class="dot"></span>Connecting...</span>
+      <span class="pill" id="pillLat"><span class="dot"></span>Response: -- ms</span>
+      <span class="pill ok" id="pillAcc"><span class="dot"></span>AI Acc: --%</span>
+      <span class="pill" id="pillSust"><span class="dot"></span>Gate: 0.0s / 5.0s</span>
+      <span class="pill ok" id="pillLevel"><span class="dot"></span>CALM</span>
     </div>
   </header>
 
-  <div id="alarmBanner">
+  <!-- EMERGENCY SEIZURE ALERT BANNER (TRIGGERED AT 5-9 SECONDS SUSTAINED) -->
+  <div class="alert-banner" id="alertBanner">
     <div>
-      <div style="font-size:18px;font-weight:900">🚨 CONFIRMED SEIZURE ALERT (SUSTAINED ≥ 5 SECONDS)</div>
-      <div id="alarmSub" style="font-size:13px;opacity:.95">Emergency warning triggered on dashboard and sent to Telegram!</div>
+      <div style="font-size:1.15rem;font-weight:900;">🚨 CONFIRMED SEIZURE ALERT — SUSTAINED ICTAL PATTERN DETECTED!</div>
+      <div id="alertSub" style="font-size:0.86rem;opacity:0.96;margin-top:3px;">Emergency warning active on dashboard and dispatched to Telegram caregivers!</div>
     </div>
-    <button class="btn b-sec" onclick="cmd({action:'ack_warning'})">Acknowledge Alarm</button>
+    <button class="btn btn-ghost" style="background:#fff;color:#991b1b;font-weight:900;" onclick="sendCmd('ack_alert')">Acknowledge &amp; Silence Alarm</button>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="openTab('live',this)">❤️ Live Monitor & Hospital ECG</button>
-    <button class="tab" onclick="openTab('lab',this)">🧪 Manual Sensor Lab</button>
-    <button class="tab" onclick="openTab('ai',this)">📊 AI Results & 9 Charts</button>
-    <button class="tab" onclick="openTab('tg',this)">✈️ Telegram & Events</button>
-  </div>
-
-  <!-- TAB 1: LIVE MONITOR -->
-  <div id="tab-live" class="pane active">
-    <div class="grid g4">
-      <div class="card"><div class="k">AI Seizure State</div><div id="vState" class="v" style="color:#34d399">Normal</div><div id="vConf" style="font-size:12px;color:#94a3b8">Confidence: --%</div></div>
-      <div class="card"><div class="k">Heart Rate (PPG/ECG)</div><div id="vBpm" class="v" style="color:#22c55e">-- BPM</div><div style="font-size:12px;color:#94a3b8">MAX30100 / MAX30102</div></div>
-      <div class="card"><div class="k">Blood Oxygen (SpO₂)</div><div id="vSpo2" class="v" style="color:#38bdf8">-- %</div><div style="font-size:12px;color:#94a3b8">Real-Time Optical</div></div>
-      <div class="card"><div class="k">Tremor RMS / Freq</div><div id="vRms" class="v" style="color:#f59e0b">-- g</div><div id="vFreq" style="font-size:12px;color:#94a3b8">Dom Freq: -- Hz</div></div>
+  <!-- TOOLBAR -->
+  <nav class="toolbar">
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('live', this)">❤️ Live Monitor &amp; Hospital ECG</button>
+      <button class="tab-btn" onclick="switchTab('manual', this)">🧪 Manual Sensor Lab</button>
+      <button class="tab-btn" onclick="switchTab('results', this)">📊 AI Results &amp; 9 Charts</button>
+      <button class="tab-btn" onclick="switchTab('logs', this)">🗄️ Events &amp; History</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">✈️ Settings (Telegram &amp; AI)</button>
     </div>
+    <div class="actions">
+      <button class="btn btn-warn" id="calBtn" onclick="sendCmd('calibrate', {duration: 8})">🎯 Calibrate (8s)</button>
+      <a class="btn btn-ok" href="/api/export/excel">📊 Export Excel (.xlsx)</a>
+      <a class="btn btn-violet" href="/api/export/pdf">📄 Export PDF</a>
+    </div>
+  </nav>
 
-    <div class="grid g2" style="margin-top:14px">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <b>💚 ICU / Hospital Real-Time ECG Heartbeat Monitor</b>
-          <span id="ecgBpmBadge" class="pill ok">75 BPM</span>
-        </div>
-        <canvas id="ecgCanvas" class="ecg" width="600" height="190"></canvas>
+  <!-- ==================== TAB 1: LIVE MONITOR & HOSPITAL ECG ==================== -->
+  <section id="tab-live" class="tab-panel active">
+
+    <!-- 4 Hardware & System Status Cards -->
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="hw-card" id="hwMpuCard">
+        <div class="hw-top"><span class="hw-name">MPU6050 IMU (25Hz)</span><span class="pill" id="hwMpuPill"><span class="dot"></span>--</span></div>
+        <div class="hw-meta" id="hwMpuMeta">I2C Bus 1 &middot; 0x68/0x69</div>
+        <div class="hw-kv"><span>RMS: <b id="hwRms">0.000g</b></span><span>Freq: <b id="hwFreq">0.0Hz</b></span></div>
       </div>
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <b>📈 MPU6050 3-Axis Tremor & Motion Waveform</b>
-          <span id="imuBadge" class="pill">0.12 g</span>
-        </div>
-        <canvas id="imuCanvas" class="imu" width="600" height="190"></canvas>
+      <div class="hw-card" id="hwMaxCard">
+        <div class="hw-top"><span class="hw-name">MAX30100/102 PPG</span><span class="pill" id="hwMaxPill"><span class="dot"></span>--</span></div>
+        <div class="hw-meta" id="hwMaxMeta">I2C Bus 1 &middot; 0x57</div>
+        <div class="hw-kv"><span>BPM: <b id="hwBpm">--</b></span><span>SpO2: <b id="hwSpo2">--%</b></span></div>
+      </div>
+      <div class="hw-card online" id="hwAiCard">
+        <div class="hw-top"><span class="hw-name">Edge Fast-Forest AI</span><span class="pill ok" id="hwAiPill"><span class="dot"></span>READY</span></div>
+        <div class="hw-meta" id="hwAiMeta">3-Class OSDB (300k Expanded)</div>
+        <div class="hw-kv"><span>Latency: <b id="hwLat">--ms</b></span><span>Risk: <b id="hwRisk">0%</b></span></div>
+      </div>
+      <div class="hw-card" id="hwTgCard">
+        <div class="hw-top"><span class="hw-name">Telegram Emergency</span><span class="pill" id="hwTgPill"><span class="dot"></span>--</span></div>
+        <div class="hw-meta" id="hwTgMeta">Sustained Gate: 5–9s</div>
+        <div class="hw-kv"><span>Timer: <b id="hwTimer">0.0s</b></span><span>Cal: <b id="hwCal">Default</b></span></div>
       </div>
     </div>
-  </div>
 
-  <!-- TAB 2: MANUAL SENSOR LAB -->
-  <div id="tab-lab" class="pane">
+    <!-- 4 Primary KPIs + Sustained Seizure Gate -->
+    <div class="grid-4" style="margin-bottom:18px;">
+      <div class="kpi">
+        <div class="kl">Active Seizure State &amp; Risk</div>
+        <div class="kv" id="kStatus" style="color:var(--emerald);">NORMAL</div>
+        <div class="ks" id="kStatusSub">Risk Score: 0.0% &middot; Mode: LIVE</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Heart Rate &amp; Blood Oxygen</div>
+        <div class="kv" id="kVitals" style="color:var(--cyan);">-- BPM / --%</div>
+        <div class="ks" id="kFingerSub">Motion-Only Fallback (Place finger for PPG)</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Motion Intensity &amp; Tremor Band</div>
+        <div class="kv" id="kMotion" style="color:var(--amber);">0.000 g</div>
+        <div class="ks" id="kBandSub">Dom Freq: 0.0 Hz &middot; 3–12Hz Ratio: 0%</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Sustained Seizure Confirmation (5–9s)</div>
+        <div class="kv" id="kGate" style="color:var(--violet);">0.0s / 5.0s</div>
+        <div class="gate-bar-bg"><div class="gate-bar-fill" id="gateFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Hospital Bedside Heart-Rate & PPG Sweep Monitor (Exact MediMate Style) -->
+    <div class="ecg-card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <div>
+          <h3 style="color:#6ee7b7;letter-spacing:0.3px;">Hospital Bedside Cardiac Pulse Monitor (BPM-Synced ECG Trace &middot; Optical PPG)</h3>
+          <div class="card-sub">60fps bedside-style waveform driven by real MAX30100/102 finger readings (or Simulation / Manual Lab). Flatlines when no finger is detected.</div>
+        </div>
+        <span class="pill warn" id="ecgStatusPill"><span class="dot"></span>NO FINGER</span>
+      </div>
+      <div class="ecg-layout">
+        <div class="ecg-screen">
+          <canvas id="ecgCanvas"></canvas>
+          <div class="ecg-overlay" id="ecgOverlay">NO FINGER DETECTED — PLACE FINGER ON MAX30100/102</div>
+        </div>
+        <div class="ecg-side">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;color:#6ee7b7;font-weight:700;">
+              <span>HEART RATE (BPM)</span>
+              <svg class="ecg-heart off" id="ecgHeart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+            <div class="ecg-bpm-row">
+              <div class="ecg-bpm-num off" id="ecgBpmVal">--</div>
+              <div style="font-size:0.8rem;color:var(--muted);font-family:Consolas,monospace;" id="ecgChipTag">MAX30102</div>
+            </div>
+          </div>
+          <div class="ecg-substats">
+            <div class="box">SpO2 Est.<strong id="ecgSpo2Val">--%</strong></div>
+            <div class="box">IR Raw<strong id="ecgIrVal" style="color:#fb7185;">0</strong></div>
+          </div>
+          <div class="ecg-modes">
+            <button id="ecgBtn-both" class="active" onclick="setEcgMode('both')">ECG+PPG</button>
+            <button id="ecgBtn-ecg" onclick="setEcgMode('ecg')">Pulse</button>
+            <button id="ecgBtn-ppg" onclick="setEcgMode('ppg')">PPG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Real-Time Live Sensor & AI Graphs -->
+    <div class="section-block">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Real-Time Telemetry Streams (6 Live Graphs)</div>
+          <h2 class="stitle">MPU6050 6-Axis Kinematics, Spectral Tremor Band, RandomForest Probabilities &amp; Optical PPG</h2>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>1. Motion Activity (Accel RMS g) &amp; Seizure Risk (%)</h3>
+            <div class="legend"><span><i style="background:#ef4444"></i>Risk %</span><span><i style="background:#38bdf8"></i>Accel RMS &times;100</span></div>
+          </div>
+          <canvas class="graph" id="gRisk"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>2. 3-Class AI Probabilities (Normal / Pre-Ictal / Ictal)</h3>
+            <div class="legend"><span><i style="background:#10b981"></i>Normal</span><span><i style="background:#f59e0b"></i>Pre-Ictal</span><span><i style="background:#ef4444"></i>Ictal</span></div>
+          </div>
+          <canvas class="graph" id="gProbs"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>3. MPU6050 3-Axis Accelerometer (ax, ay, az)</h3>
+            <div class="legend"><span><i style="background:#38bdf8"></i>ax</span><span><i style="background:#10b981"></i>ay</span><span><i style="background:#f59e0b"></i>az</span></div>
+          </div>
+          <canvas class="graph" id="gAcc3"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>4. MPU6050 3-Axis Gyroscope (gx, gy, gz dps)</h3>
+            <div class="legend"><span><i style="background:#a78bfa"></i>gx</span><span><i style="background:#38bdf8"></i>gy</span><span><i style="background:#fb7185"></i>gz</span></div>
+          </div>
+          <canvas class="graph" id="gGyro3"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>5. Dominant Frequency (Hz) &amp; 3–12Hz Seizure Band Ratio (%)</h3>
+            <div class="legend"><span><i style="background:#a78bfa"></i>Dom Freq (Hz)</span><span><i style="background:#f59e0b"></i>3–12Hz Ratio %</span></div>
+          </div>
+          <canvas class="graph" id="gFreq"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>6. Optical PPG Wave, Heart Rate (BPM) &amp; SpO2 (%)</h3>
+            <div class="legend"><span><i style="background:#fb7185"></i>PPG Wave</span><span><i style="background:#10b981"></i>BPM</span><span><i style="background:#38bdf8"></i>SpO2 %</span></div>
+          </div>
+          <canvas class="graph" id="gPpg"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6-Scenario Interactive Seizure Simulator -->
+    <div class="section-block">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Interactive 6-Scenario Seizure &amp; Biometric Simulator</h3>
+            <div class="card-sub">Click any scenario to test the Fast-Forest model, Hospital ECG Monitor, 5–9s sustained timer &amp; automatic Telegram alert</div>
+          </div>
+          <button class="btn btn-ok" onclick="sendCmd('stop_simulation')">Return to Live Glove</button>
+        </div>
+        <div class="sim-grid" id="simGrid"></div>
+      </div>
+    </div>
+
+    <!-- Care Guidance + Live 3-Class Probabilities -->
+    <div class="section-block">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Care Guidance &amp; Seizure First-Aid Steps</h3><div class="card-sub">Real-time non-diagnostic safety guidance for the active state</div></div>
+            <span class="pill ok" id="guidePill"><span class="dot"></span>CALM</span>
+          </div>
+          <div style="font-size:0.92rem;font-weight:800;color:#f8fafc;" id="guideHead">Normal resting or daily hand movement.</div>
+          <ul class="advice-list" id="guideSteps"></ul>
+          <div class="tip-box"><strong style="color:var(--cyan);">NEXTRONIC Tip:</strong> <span id="guideTip"></span></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Live 3-Class Fast-Forest Probabilities</h3><div class="card-sub">Real-time compiled RandomForest output (Normal / Pre-Ictal / Ictal)</div></div>
+            <span class="pill info" id="confPill"><span class="dot"></span>Risk: 0%</span>
+          </div>
+          <div id="probBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gemini Text AI Consultant -->
     <div class="card">
-      <h3 style="margin-top:0">🧪 Manual Sensor Lab (Live Dashboard Injection)</h3>
-      <p style="color:#94a3b8;font-size:13px">اختار حالة جاهزة أو عدّل القراءات يدويًا واضغط <b>Inject Live</b> — هتظهر فورًا على الداشبورد كأنها قراءات حقيقية، ولو حالة صرع وثبتت 5 ثواني هتبعت تنبيه تليجرام فورًا.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
-        <button class="btn b-ok" onclick="preset('Normal',74,98,0.12,0.7)">Normal Resting</button>
-        <button class="btn b-sec" onclick="preset('Normal',92,97,0.38,1.5)">Daily Activity</button>
-        <button class="btn" style="background:#f59e0b;color:#020617" onclick="preset('Pre-Ictal',114,94,0.82,2.9)">Pre-Ictal Aura</button>
-        <button class="btn b-err" onclick="preset('Ictal',142,88,2.15,5.4)">🚨 Tonic-Clonic Seizure (Ictal)</button>
-        <button class="btn b-pri" onclick="cmd({action:'return_live'})">Return to Live Sensors</button>
-      </div>
-      <div class="grid g4">
-        <div><label class="k">Heart Rate (BPM)</label><input id="mBpm" type="number" value="76"></div>
-        <div><label class="k">SpO₂ (%)</label><input id="mSpo2" type="number" value="98"></div>
-        <div><label class="k">Tremor RMS (g)</label><input id="mRms" type="number" step="0.05" value="0.14"></div>
-        <div><label class="k">Dominant Freq (Hz)</label><input id="mFreq" type="number" step="0.1" value="0.8"></div>
-      </div>
-      <div style="margin-top:12px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-        <div style="min-width:200px"><label class="k">Target State</label>
-          <select id="mState"><option value="AUTO">AUTO (From Readings)</option><option value="Normal">Normal</option><option value="Pre-Ictal">Pre-Ictal</option><option value="Ictal">Ictal (Seizure)</option></select>
+      <div class="card-head">
+        <div>
+          <h3>🤖 NEXTRONIC AI Text Consultant (Gemini-Powered)</h3>
+          <div class="card-sub">Ask about current vitals, seizure risk, calibration, or first-aid steps in Arabic or English (Text Mode — configure API key in Settings)</div>
         </div>
-        <button class="btn b-pri" onclick="injectManual()">⚡ Inject Live to Dashboard</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 3: AI RESULTS & 9 CHARTS -->
-  <div id="tab-ai" class="pane">
-    <div class="grid g4" id="aiCards"></div>
-    <div class="card" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <b>📑 9 High-DPI Poster-Ready AI Evaluation Charts (OSDB Dataset)</b>
-      <a id="dlExcel" class="btn b-ok" href="/reports/Seizure_AI_Full_Report.xlsx" download style="text-decoration:none">⬇️ Download Full Excel Report</a>
-    </div>
-    <div id="chartsGrid" class="charts"></div>
-  </div>
-
-  <!-- TAB 4: TELEGRAM & EVENTS -->
-  <div id="tab-tg" class="pane">
-    <div class="grid g2">
-      <div class="card">
-        <h3 style="margin-top:0">✈️ Telegram Emergency Alert Bot</h3>
-        <label class="k">Bot Token (from @BotFather)</label>
-        <input id="tgTok" type="password" placeholder="123456:ABC-DEF...">
-        <label class="k" style="display:block;margin-top:10px">Chat ID (from @userinfobot)</label>
-        <input id="tgCid" type="text" placeholder="e.g. 123456789">
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn b-pri" onclick="saveTg()">Save Settings</button>
-          <button class="btn b-ok" onclick="testTg()">Send Test Message</button>
-          <button class="btn b-sec" onclick="cmd({action:'send_tg_status'})">Send Live Status</button>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="quickChat('حلل حالتي الحالية من السنسورات وهل في أي خطر؟')">تحليل الحالة الآن</button>
+          <button class="btn btn-ghost" onclick="quickChat('أعمل إيه فوراً لو حصلت نوبة صرع؟')">إسعافات النوبة</button>
         </div>
-        <div id="tgMsg" style="margin-top:10px;font-size:13px;color:#38bdf8"></div>
       </div>
-      <div class="card">
-        <h3 style="margin-top:0">🕒 Confirmed Seizure Alerts Log (≥ 5s)</h3>
-        <table><thead><tr><th>Time</th><th>State</th><th>BPM</th><th>SpO₂</th><th>RMS</th><th>Dur</th></tr></thead><tbody id="evBody"><tr><td colspan="6" style="color:#94a3b8">No confirmed alerts yet.</td></tr></tbody></table>
+      <div class="chat-feed" id="chatFeed">
+        <div class="msg assistant">
+          <div class="mm"><span>NEXTRONIC AI</span><span>Ready</span></div>
+          أهلاً بك! أنا المساعد الذكي لقفاز NEXTRONIC لرصد نوبات الصرع. اسألني في أي وقت عن القراءات اللحظية أو خطوات الأمان.
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <input type="text" id="chatInput" style="flex:1;" placeholder="اكتب سؤالك هنا بالعربي أو الإنجليزي..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn btn-cyan" onclick="sendChat()">Send</button>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- ==================== TAB 2: MANUAL SENSOR LAB ==================== -->
+  <section id="tab-manual" class="tab-panel">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Interactive Model Testing Lab</div>
+        <h2 class="stitle">Manual Sensor Inputs — Dry-Run AI Prediction or Live Dashboard Injection</h2>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Custom MPU6050 &amp; MAX30100/102 Parameters</h3></div>
+        <div class="grid-2" style="gap:12px;">
+          <div class="field"><label><span>Accel RMS (g)</span><strong id="lRms">0.04</strong></label><input type="range" id="mRms" min="0" max="1.2" step="0.02" value="0.04" oninput="syncM('Rms', this.value)" /></div>
+          <div class="field"><label><span>Dominant Freq (Hz)</span><strong id="lFreq">1.0</strong></label><input type="range" id="mFreq" min="0.2" max="12.0" step="0.1" value="1.0" oninput="syncM('Freq', this.value)" /></div>
+          <div class="field"><label><span>3–12Hz Band Ratio</span><strong id="lBand">0.15</strong></label><input type="range" id="mBand" min="0" max="1.0" step="0.02" value="0.15" oninput="syncM('Band', this.value)" /></div>
+          <div class="field"><label><span>Gyro RMS (dps)</span><strong id="lGyro">4.0</strong></label><input type="range" id="mGyro" min="0" max="120" step="1" value="4" oninput="syncM('Gyro', this.value)" /></div>
+          <div class="field"><label><span>Heart Rate (BPM, 0=No Finger)</span><strong id="lBpm">75</strong></label><input type="range" id="mBpm" min="0" max="180" step="1" value="75" oninput="syncM('Bpm', this.value)" /></div>
+          <div class="field"><label><span>Optical SpO2 (%)</span><strong id="lSpo2">98.0</strong></label><input type="range" id="mSpo2" min="80" max="100" step="0.5" value="98.0" oninput="syncM('Spo2', this.value)" /></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;margin:14px 0;">
+          <button class="btn btn-ghost" onclick="preset(0.04,0.9,0.12,3,74,98.5)">Normal Rest</button>
+          <button class="btn btn-ghost" onclick="preset(0.14,1.6,0.22,18,86,98)">Daily Activity</button>
+          <button class="btn btn-warn" onclick="preset(0.28,3.8,0.56,34,114,94.5)">Pre-Ictal Aura</button>
+          <button class="btn btn-danger" onclick="preset(0.72,6.4,0.88,86,146,88.5)">🚨 Tonic-Clonic Seizure</button>
+          <button class="btn btn-danger" onclick="preset(0.95,7.8,0.93,108,158,85)">🚨 Severe + Hypoxia</button>
+          <button class="btn btn-ghost" onclick="preset(0.68,5.9,0.85,78,0,0)">Motion-Only Seizure</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-cyan" onclick="manualEval()">Evaluate AI (Dry-Run)</button>
+          <button class="btn btn-danger" onclick="manualInject()">⚡ Inject Live to Dashboard</button>
+          <button class="btn btn-ok" onclick="sendCmd('stop_simulation')">Stop Injection</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Prediction &amp; Speed Result</h3><div class="card-sub">Compiled Fast-Forest real-time edge inference</div></div>
+          <span class="pill info" id="manPill"><span class="dot"></span>Awaiting Test</span>
+        </div>
+        <div id="manualOut" style="font-size:0.88rem;color:var(--soft);">
+          Move any slider or choose a preset on the left, then click <strong>Evaluate AI (Dry-Run)</strong> to inspect probabilities and latency, or <strong>Inject Live</strong> to feed the dashboard &amp; test the 5–9s Telegram seizure alert.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: AI RESULTS & 9 CHARTS ==================== -->
+  <section id="tab-results" class="tab-panel">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Machine Learning Evaluation &amp; 300k Benchmark</div>
+        <h2 class="stitle">NEXTRONIC Seizure AI Model Results, Confusion Matrices, Latency &amp; 9-Chart Gallery</h2>
+      </div>
+      <div class="actions">
+        <button class="btn btn-warn" onclick="sendCmd('train_model')">🔄 Re-Train 300k Model</button>
+        <a class="btn btn-ok" href="/reports/Seizure_AI_Full_Report.xlsx?download=1">📊 Download AI Excel</a>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:18px;">
+      <div class="kpi"><div class="kl">3-Class Test Accuracy</div><div class="kv" id="resAcc" style="color:var(--emerald);">--%</div><div class="ks" id="resRows">OSDB + 300k Benchmark</div></div>
+      <div class="kpi"><div class="kl">Macro F1 / ROC-AUC</div><div class="kv" id="resF1" style="color:var(--cyan);">--</div><div class="ks" id="resAuc">ROC-AUC: --</div></div>
+      <div class="kpi"><div class="kl">Edge Latency (Fast-Forest)</div><div class="kv" id="resLat" style="color:var(--amber);">-- ms</div><div class="ks" id="resSkLat">sklearn: -- ms</div></div>
+      <div class="kpi"><div class="kl">Binary Safety Gate (Safe vs Alert)</div><div class="kv" id="resBinAcc" style="color:var(--violet);">--%</div><div class="ks" id="resBrier">Brier: --</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="card">
+        <div class="card-head"><h3>3-Class Confusion Matrix</h3><a class="btn btn-ghost" href="/reports/confusion_matrix_3class.csv?download=1">CSV</a></div>
+        <div class="table-wrap" id="cm3Wrap">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Per-Class Precision, Recall &amp; F1-Score</h3><a class="btn btn-ghost" href="/reports/classification_report.csv?download=1">CSV</a></div>
+        <div class="table-wrap" id="crWrap">Loading...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-head"><div><h3>All Report Artifacts (Direct Download)</h3><div class="card-sub">PNG charts, Confusion Matrix CSVs, Classification Report &amp; Excel workbook</div></div></div>
+      <div id="filesWrap" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </div>
+
+    <div class="section-head">
+      <div><div class="eyebrow">9 Publication-Grade Evaluation Charts</div><h2 class="stitle">Distributions, Envelopes, Matrices, Convergence, ROC, Feature Importance &amp; Edge Latency</h2></div>
+    </div>
+    <div class="gallery" id="galleryWrap"></div>
+  </section>
+
+  <!-- ==================== TAB 4: EVENTS & HISTORY ==================== -->
+  <section id="tab-logs" class="tab-panel">
+    <div class="section-head">
+      <div><div class="eyebrow">Persistent SQLite WAL Archive</div><h2 class="stitle">Confirmed Seizure Alerts, AI Consultant Logs &amp; System Events</h2></div>
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="loadArchive()">🔄 Refresh</button>
+        <a class="btn btn-ok" href="/api/export/excel">📊 Full Excel</a>
+        <a class="btn btn-violet" href="/api/export/pdf">📄 Executive PDF</a>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-head"><h3>🚨 Confirmed Seizure Alerts (Sustained ≥ 5–9s)</h3></div>
+      <div class="table-wrap" style="max-height:320px;">
+        <table>
+          <thead><tr><th>Time</th><th>Event</th><th>Peak Risk</th><th>Peak BPM</th><th>Min SpO2</th><th>RMS</th><th>Freq</th><th>Duration</th><th>Telegram</th></tr></thead>
+          <tbody id="alertsBody"><tr><td colspan="9" style="color:var(--muted);">No confirmed seizure episodes recorded yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>🤖 AI Consultant Chat History</h3></div>
+        <div class="table-wrap" style="max-height:300px;">
+          <table><thead><tr><th>Time</th><th>Role</th><th>Message</th></tr></thead><tbody id="chatsBody"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>📌 System Events</h3></div>
+        <div class="table-wrap" style="max-height:300px;">
+          <table><thead><tr><th>Time</th><th>Type</th><th>Details</th></tr></thead><tbody id="sysBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: SETTINGS (TELEGRAM & AI) ==================== -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="section-head">
+      <div><div class="eyebrow">Caregiver Notifications &amp; Cloud Integration</div><h2 class="stitle">Telegram Emergency Bot, 5–9s Seizure Gate &amp; Gemini API Settings</h2></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>✈️ Telegram Caregiver Bot &amp; Sustained Gate (5–9s)</h3></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field"><label><span>Telegram Bot Token (from @BotFather)</span><strong id="tgTokHint">--</strong></label><input type="password" id="sTgTok" placeholder="123456:ABC-DEF..." /></div>
+          <div class="field"><label><span>Telegram Chat ID (from @userinfobot)</span></label><input type="text" id="sTgCid" placeholder="e.g. 123456789" /></div>
+          <div class="field"><label><span>Patient / User Name</span></label><input type="text" id="sPatient" placeholder="NEXTRONIC User" /></div>
+          <div class="field"><label><span>Emergency Message Header</span></label><input type="text" id="sNote" placeholder="أرجوكم تعالوا ساعدوا فوراً — تم رصد نوبة صرع مؤكدة!" /></div>
+          <div class="field"><label><span>Sustained Seizure Confirmation Window (5s – 9s)</span><strong id="lSust">5.0 s</strong></label><input type="range" id="sSust" min="5" max="9" step="0.5" value="5" oninput="document.getElementById('lSust').textContent=this.value+' s'" /></div>
+          <div class="actions">
+            <button class="btn btn-cyan" onclick="saveSettings()">💾 Save Settings</button>
+            <button class="btn btn-ok" onclick="tgAction('/api/telegram/test')">Send Test Message</button>
+            <button class="btn btn-ghost" onclick="tgAction('/api/telegram/send_status')">Send Live Status</button>
+            <button class="btn btn-violet" onclick="tgAction('/api/telegram/send_pdf')">Send PDF Report</button>
+          </div>
+          <div id="tgOut" style="font-size:0.82rem;color:var(--cyan);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🤖 Gemini AI Consultant &amp; Hybrid Cloud Info</h3></div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field"><label><span>GEMINI_API_KEY (Optional — for Text Consultant)</span><strong id="gemHint">--</strong></label><input type="password" id="sGemKey" placeholder="AIzaSy..." /></div>
+          <button class="btn btn-warn" onclick="saveSettings()">💾 Save API Key</button>
+          <div class="tip-box" style="margin-top:8px;">
+            <strong style="color:#6ee7b7;">24/7 Hybrid Cloud Architecture:</strong><br>
+            • <strong>Live on Raspberry Pi:</strong> Local LAN (`:8080`) + WebSocket (`:8765`) + automatic Cloudflare HTTPS Tunnel synced to GitHub.<br>
+            • <strong>Permanent GitHub Pages URL:</strong> Connects live to the Raspberry Pi whenever it is online, and automatically falls back to `snapshot.json` + all 9 charts when the Pi is powered off.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
 </div>
 
+<div id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lbImg" src="" alt="Preview" />
+  <div id="lbCap" style="margin-top:10px;color:#e2e8f0;font-weight:700;"></div>
+</div>
+<div id="toast"></div>
+
 <script>
-let liveBpm = 75, liveRms = 0.12;
-function openTab(id, btn){
-  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active'); btn.classList.add('active');
+const N_PTS = 70;
+const hist = {
+  rms: Array(N_PTS).fill(null), risk: Array(N_PTS).fill(null),
+  p0: Array(N_PTS).fill(null), p1: Array(N_PTS).fill(null), p2: Array(N_PTS).fill(null),
+  ax: Array(N_PTS).fill(null), ay: Array(N_PTS).fill(null), az: Array(N_PTS).fill(null),
+  gx: Array(N_PTS).fill(null), gy: Array(N_PTS).fill(null), gz: Array(N_PTS).fill(null),
+  freq: Array(N_PTS).fill(null), band: Array(N_PTS).fill(null),
+  ppg: Array(N_PTS).fill(null), bpm: Array(N_PTS).fill(null), spo2: Array(N_PTS).fill(null),
+};
+let ws = null, lastBeepTs = 0, simBuilt = false;
+
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._tm); t._tm=setTimeout(()=>t.style.display="none",3200); }
+function esc(s){ return String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function switchTab(id, btn){
+  document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active"); btn.classList.add("active");
+  if(id==="results") loadReports();
+  if(id==="logs") loadArchive();
+  if(id==="settings") loadSettings();
 }
-async function cmd(payload){
-  await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-}
-function preset(st,bpm,spo2,rms,fr){
-  document.getElementById('mState').value=st; document.getElementById('mBpm').value=bpm;
-  document.getElementById('mSpo2').value=spo2; document.getElementById('mRms').value=rms; document.getElementById('mFreq').value=fr;
-  injectManual();
-}
-function injectManual(){
-  cmd({action:'manual_inject', state:document.getElementById('mState').value, bpm:+document.getElementById('mBpm').value, spo2:+document.getElementById('mSpo2').value, acc_rms:+document.getElementById('mRms').value, seizure_freq:+document.getElementById('mFreq').value});
-}
-async function saveTg(){
-  const r = await fetch('/api/telegram/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:document.getElementById('tgTok').value, chat_id:document.getElementById('tgCid').value})});
-  const j = await r.json(); document.getElementById('tgMsg').textContent = j.message || 'Saved';
-}
-async function testTg(){
-  const r = await fetch('/api/telegram/test',{method:'POST'});
-  const j = await r.json(); document.getElementById('tgMsg').textContent = j.ok ? '✅ Test message sent!' : ('❌ ' + j.message);
+function playAlarmBeep(){
+  if(Date.now()-lastBeepTs < 1500) return; lastBeepTs = Date.now();
+  try{ const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(); o.type="sine"; o.frequency.value=880; o.connect(c.destination); o.start(); o.stop(c.currentTime+0.18); }catch(e){}
 }
 
-// Hospital ECG Monitor (Sweeping ICU Waveform)
-const ecgC = document.getElementById('ecgCanvas'), ecgX = ecgC.getContext('2d');
-let ecgPhase = 0, ecgPos = 0, ecgPts = new Array(600).fill(95);
-function ecgWave(p){
-  if (p > 0.10 && p < 0.18) return -12 * Math.sin(((p-0.10)/0.08)*Math.PI);
-  if (p > 0.22 && p < 0.25) return 14 * Math.sin(((p-0.22)/0.03)*Math.PI);
-  if (p > 0.25 && p < 0.30) return -72 * Math.sin(((p-0.25)/0.05)*Math.PI);
-  if (p > 0.30 && p < 0.34) return 24 * Math.sin(((p-0.30)/0.04)*Math.PI);
-  if (p > 0.44 && p < 0.58) return -20 * Math.sin(((p-0.44)/0.14)*Math.PI);
-  return (Math.random()-0.5)*2;
+async function sendCmd(cmd, extra={}){
+  try{
+    const r = await fetch("/api/command", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({cmd, ...extra})});
+    const j = await r.json();
+    toast(j.ok ? `✅ ${cmd} executed` : (`⚠️ ${j.error||"Failed"}`));
+    return j;
+  }catch(e){ toast("⚠️ Offline snapshot mode — connect Raspberry Pi for live control"); }
 }
-const imuC = document.getElementById('imuCanvas'), imuX = imuC.getContext('2d');
-let imuPts = new Array(240).fill(95);
 
-function drawMonitors(){
-  // ECG Grid + Sweeping Green Trace
-  ecgX.fillStyle = '#020b05'; ecgX.fillRect(0,0,600,190);
-  ecgX.strokeStyle = 'rgba(16,185,129,0.12)'; ecgX.lineWidth = 1;
-  for(let x=0;x<600;x+=25){ecgX.beginPath();ecgX.moveTo(x,0);ecgX.lineTo(x,190);ecgX.stroke();}
-  for(let y=0;y<190;y+=25){ecgX.beginPath();ecgX.moveTo(0,y);ecgX.lineTo(600,y);ecgX.stroke();}
-  const step = (liveBpm / 60) / 55;
-  for(let k=0;k<3;k++){
-    ecgPhase = (ecgPhase + step) % 1;
-    ecgPos = (ecgPos + 1) % 600;
-    ecgPts[ecgPos] = 105 + ecgWave(ecgPhase);
+// 6-Graph Canvas Renderer
+function prepCanvas(cv){
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(260, Math.floor(r.width||520)), h = Math.max(150, Math.floor(r.height||175));
+  if(cv.width!==w || cv.height!==h){ cv.width=w; cv.height=h; }
+  return {ctx: cv.getContext("2d"), w, h};
+}
+function drawGraph(id, series, yMin, yMax, emptyMsg=""){
+  const cv = document.getElementById(id); if(!cv) return;
+  const {ctx, w, h} = prepCanvas(cv);
+  const padL=40, padR=12, padT=12, padB=16, gw=w-padL-padR, gh=h-padT-padB;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="rgba(148,163,184,0.13)"; ctx.fillStyle="#64748b"; ctx.font="10px Consolas,monospace";
+  for(let i=0;i<=4;i++){
+    const y=padT+(gh*i)/4;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+    const val = yMax - ((yMax-yMin)*i/4);
+    ctx.fillText(Math.abs(val)<10 ? val.toFixed(1) : Math.round(val), 4, y+3);
   }
-  ecgX.strokeStyle = '#22c55e'; ecgX.lineWidth = 2.2; ecgX.shadowColor = '#22c55e'; ecgX.shadowBlur = 8;
-  ecgX.beginPath();
-  for(let i=0;i<600;i++){
-    if (Math.abs(i - ecgPos) < 12) { ecgX.stroke(); ecgX.beginPath(); continue; }
-    ecgX.lineTo(i, ecgPts[i]);
+  let anyPt = false;
+  series.forEach(s=>{
+    const d=s.data; if(!d||d.length<2) return;
+    const mn=s.min??yMin, mx=Math.max(s.max??yMax, mn+0.01);
+    let draw=false; ctx.beginPath();
+    d.forEach((v,i)=>{
+      if(v===null||v===undefined){ draw=false; return; }
+      anyPt=true;
+      const x = padL + (i/(d.length-1))*gw;
+      const y = padT + gh - Math.min(1, Math.max(0, (v-mn)/(mx-mn)))*gh;
+      if(!draw){ ctx.moveTo(x,y); draw=true; } else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=s.color; ctx.lineWidth=2.1; ctx.lineJoin="round"; ctx.stroke();
+  });
+  if(!anyPt && emptyMsg){
+    ctx.fillStyle="rgba(148,163,184,0.85)"; ctx.font="bold 12px Inter,sans-serif"; ctx.textAlign="center";
+    ctx.fillText(emptyMsg, padL+gw/2, padT+gh/2+4); ctx.textAlign="left";
   }
-  ecgX.stroke(); ecgX.shadowBlur = 0;
-
-  // IMU Tremor Trace
-  imuPts.push(95 + Math.sin(Date.now()/45)*Math.min(75, liveRms*42) + (Math.random()-0.5)*Math.min(28, liveRms*18));
-  if (imuPts.length > 240) imuPts.shift();
-  imuX.fillStyle = '#020617'; imuX.fillRect(0,0,600,190);
-  imuX.strokeStyle = liveRms > 1.2 ? '#ef4444' : '#38bdf8'; imuX.lineWidth = 2;
-  imuX.beginPath();
-  imuPts.forEach((y,i)=> i===0 ? imuX.moveTo(0,y) : imuX.lineTo(i*(600/240),y));
-  imuX.stroke();
-  requestAnimationFrame(drawMonitors);
 }
-drawMonitors();
+function renderGraphs(){
+  drawGraph("gRisk", [{data:hist.risk, min:0, max:100, color:"#ef4444"}, {data:hist.rms.map(v=>v===null?null:v*100), min:0, max:120, color:"#38bdf8"}], 0, 100);
+  drawGraph("gProbs", [{data:hist.p0, color:"#10b981"}, {data:hist.p1, color:"#f59e0b"}, {data:hist.p2, color:"#ef4444"}], 0, 100);
+  drawGraph("gAcc3", [{data:hist.ax, color:"#38bdf8"}, {data:hist.ay, color:"#10b981"}, {data:hist.az, color:"#f59e0b"}], -2, 2.5);
+  drawGraph("gGyro3", [{data:hist.gx, color:"#a78bfa"}, {data:hist.gy, color:"#38bdf8"}, {data:hist.gz, color:"#fb7185"}], -140, 140);
+  drawGraph("gFreq", [{data:hist.freq, min:0, max:14, color:"#a78bfa"}, {data:hist.band, min:0, max:100, color:"#f59e0b"}], 0, 100);
+  drawGraph("gPpg", [{data:hist.ppg, min:-30, max:30, color:"#fb7185"}, {data:hist.bpm, min:45, max:180, color:"#10b981"}, {data:hist.spo2, min:80, max:100, color:"#38bdf8"}], 45, 180, "Place finger on MAX30100/102 for Optical PPG");
+}
 
-async function pollState(){
-  try {
-    const r = await fetch('/api/state?t='+Date.now()); if (!r.ok) return;
-    const s = await r.json();
-    liveBpm = s.bpm || 75; liveRms = s.acc_rms || 0.12;
-    const isIct = /ictal|seizure/i.test(s.state||'');
-    const isPre = /pre/i.test(s.state||'');
-    document.getElementById('vState').textContent = s.state;
-    document.getElementById('vState').style.color = isIct ? '#ef4444' : (isPre ? '#f59e0b' : '#34d399');
-    document.getElementById('vConf').textContent = 'Confidence: ' + s.confidence + '%';
-    document.getElementById('vBpm').textContent = s.bpm + ' BPM';
-    document.getElementById('ecgBpmBadge').textContent = s.bpm + ' BPM';
-    document.getElementById('vSpo2').textContent = s.spo2 + ' %';
-    document.getElementById('vRms').textContent = s.acc_rms + ' g';
-    document.getElementById('imuBadge').textContent = s.acc_rms + ' g';
-    document.getElementById('vFreq').textContent = 'Dom Freq: ' + s.seizure_freq + ' Hz';
-    const ps = document.getElementById('pState'); ps.textContent = `${s.state} (${s.confidence}%)`;
-    ps.className = 'pill ' + (isIct ? 'err' : (isPre ? 'warn' : 'ok'));
-    const pu = document.getElementById('pSust'); pu.textContent = `Sustained: ${s.sustained_sec}s / 5.0s`;
-    pu.className = 'pill ' + (s.sustained_sec >= 5 ? 'err' : (s.sustained_sec > 0 ? 'warn' : ''));
-    document.getElementById('pTg').textContent = s.telegram_configured ? 'Telegram: READY' : 'Telegram: Set Token';
-    document.getElementById('alarmBanner').style.display = s.warning_active ? 'flex' : 'none';
-    if (s.events && s.events.length) {
-      document.getElementById('evBody').innerHTML = s.events.map(e=>`<tr><td>${e.time}</td><td style="color:#fca5a5;font-weight:700">${e.state}</td><td>${e.bpm}</td><td>${e.spo2}%</td><td>${e.acc_rms}g</td><td>${e.duration_s}s</td></tr>`).join('');
+// Hospital Bedside Cardiac Pulse Monitor (Exact MediMate 60fps sweep)
+let ecgMode = "both", ecgInited = false;
+const ecgState = { active:false, sim:false, bpm:0, lastPpg:0, phase:0, x:0, lastTs:0, prevX:0, prevY:null, prevPy:null };
+function setEcgMode(m){ ecgMode=m; ["both","ecg","ppg"].forEach(k=>{ const b=document.getElementById("ecgBtn-"+k); if(b) b.classList.toggle("active", k===m); }); }
+function ecgWaveAt(p){ const g=(x,mu,s,a)=>a*Math.exp(-((x-mu)*(x-mu))/(2*s*s)); return g(p,0.16,0.024,0.16)+g(p,0.265,0.0085,-0.18)+g(p,0.295,0.008,1.05)+g(p,0.325,0.0085,-0.28)+g(p,0.56,0.044,0.26); }
+function ppgSynthAt(p){ const g=(x,mu,s,a)=>a*Math.exp(-((x-mu)*(x-mu))/(2*s*s)); return g(p,0.34,0.065,0.92)+g(p,0.56,0.085,0.32)-0.12; }
+function drawEcgGrid(ctx,w,h){
+  ctx.fillStyle="#020a0d"; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="rgba(16,185,129,0.075)"; ctx.lineWidth=1;
+  for(let x=0;x<w;x+=14){ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();}
+  for(let y=0;y<h;y+=14){ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();}
+  ctx.strokeStyle="rgba(16,185,129,0.16)";
+  for(let x=0;x<w;x+=70){ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();}
+  for(let y=0;y<h;y+=70){ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();}
+}
+function stepEcgMonitor(ts){
+  const cv = document.getElementById("ecgCanvas");
+  if(cv && document.getElementById("tab-live").classList.contains("active")){
+    const r = cv.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(r.width||700)), h = Math.max(150, Math.floor(r.height||202));
+    if(cv.width!==w || cv.height!==h || !ecgInited){ cv.width=w; cv.height=h; drawEcgGrid(cv.getContext("2d"),w,h); ecgState.x=0; ecgState.prevX=0; ecgState.prevY=null; ecgState.prevPy=null; ecgInited=true; }
+    const ctx = cv.getContext("2d");
+    if(!ecgState.lastTs) ecgState.lastTs = ts;
+    const dt = Math.min(0.08, Math.max(0.001, (ts-ecgState.lastTs)/1000));
+    ecgState.lastTs = ts;
+    const dx = Math.max(110, w/4.2)*dt, x0 = ecgState.x, x1 = x0+dx, gapW = 24;
+    const clearSlice = (sx,sw)=>{ ctx.save(); ctx.beginPath(); ctx.rect(sx,0,sw,h); ctx.clip(); drawEcgGrid(ctx,w,h); ctx.restore(); };
+    if(x1+gapW <= w) clearSlice(x0, dx+gapW); else { clearSlice(x0, w-x0); clearSlice(0, (x1+gapW)-w); }
+    const bpm = ecgState.active && ecgState.bpm > 30 ? ecgState.bpm : 0;
+    const ecgBaseY = ecgMode==="both" ? h*0.44 : h*0.58, ecgAmp = ecgMode==="both" ? h*0.28 : h*0.36;
+    const ppgBaseY = ecgMode==="both" ? h*0.80 : h*0.62, ppgAmp = ecgMode==="both" ? h*0.14 : h*0.26;
+    const steps = Math.max(1, Math.ceil(dx/2));
+    for(let i=1;i<=steps;i++){
+      const px = (x0 + (dx*i)/steps) % w;
+      if(px < ecgState.prevX){ ecgState.prevY=null; ecgState.prevPy=null; }
+      if(bpm > 0) ecgState.phase = (ecgState.phase + (dt/steps)*(bpm/60)) % 1; else ecgState.phase = 0;
+      const eVal = bpm > 0 ? ecgWaveAt(ecgState.phase) : 0;
+      const pVal = bpm > 0 ? (ecgState.sim ? ppgSynthAt(ecgState.phase) : Math.max(-1,Math.min(1,ecgState.lastPpg/22))*0.6 + ppgSynthAt(ecgState.phase)*0.4) : 0;
+      const ey = ecgBaseY - eVal*ecgAmp, py = ppgBaseY - pVal*ppgAmp;
+      if(ecgMode!=="ppg" && ecgState.prevY!==null){
+        ctx.beginPath(); ctx.moveTo(ecgState.prevX, ecgState.prevY); ctx.lineTo(px, ey);
+        ctx.strokeStyle = bpm>0 ? "#10b981" : "rgba(100,116,139,0.55)"; ctx.lineWidth = bpm>0 ? 2.4 : 1.5;
+        ctx.shadowColor = bpm>0 ? "#10b981" : "transparent"; ctx.shadowBlur = bpm>0 ? 7 : 0; ctx.stroke(); ctx.shadowBlur=0;
+      }
+      if(ecgMode!=="ecg" && ecgState.prevPy!==null){
+        ctx.beginPath(); ctx.moveTo(ecgState.prevX, ecgState.prevPy); ctx.lineTo(px, py);
+        ctx.strokeStyle = bpm>0 ? "#38bdf8" : "rgba(56,189,248,0.22)"; ctx.lineWidth = 1.9; ctx.stroke();
+      }
+      ecgState.prevX=px; ecgState.prevY=ey; ecgState.prevPy=py;
     }
-  } catch (e) {}
+    if(ecgMode!=="ppg" && ecgState.prevY!==null){
+      ctx.beginPath(); ctx.arc(ecgState.prevX, ecgState.prevY, bpm>0?3.5:2.2, 0, Math.PI*2);
+      ctx.fillStyle = bpm>0 ? "#a7f3d0" : "#64748b"; ctx.fill();
+    }
+    ecgState.x = x1 % w;
+    if(x1 >= w){ ecgState.prevX=0; ecgState.prevY=null; ecgState.prevPy=null; }
+  }
+  requestAnimationFrame(stepEcgMonitor);
+}
+requestAnimationFrame(stepEcgMonitor);
+
+function pushHist(k, v){ hist[k].push(v); if(hist[k].length>N_PTS) hist[k].shift(); }
+
+function applyState(payload){
+  const s = payload.state || payload; if(!s || !s.status) return;
+  if(!simBuilt && Array.isArray(payload.scenarios)){
+    simBuilt = true;
+    document.getElementById("simGrid").innerHTML = payload.scenarios.map(sc=>`
+      <button class="sim-btn" onclick="sendCmd('simulate',{scenario_id:${sc.id},duration:90})">
+        <span class="st">${sc.id+1}. ${esc(sc.name)}</span>
+        <span class="sd">RMS ${sc.acc_rms}g &middot; ${sc.freq}Hz &middot; ${sc.finger ? sc.bpm+' BPM' : 'Motion-Only'}</span>
+      </button>`).join("");
+  }
+
+  // Connection Pill
+  const pc = document.getElementById("pillConn");
+  if(window.__NX_CLOUD_STATE === "OFFLINE_SNAPSHOT"){ pc.className="pill warn"; pc.innerHTML='<span class="dot"></span>GitHub Snapshot (Pi Offline)'; }
+  else if(window.__NX_CLOUD_STATE === "CLOUD_LIVE"){ pc.className="pill ok"; pc.innerHTML='<span class="dot"></span>Cloud Live (HTTPS)'; }
+  else { pc.className="pill ok"; pc.innerHTML=`<span class="dot"></span>Connected (${location.hostname||"Local"})`; }
+
+  document.getElementById("pillLat").innerHTML = `<span class="dot"></span>Response: ${s.inference_ms} ms`;
+  if(s.benchmark_acc_pct) document.getElementById("pillAcc").innerHTML = `<span class="dot"></span>AI Acc: ${s.benchmark_acc_pct}%`;
+  const ps = document.getElementById("pillSust");
+  ps.className = "pill " + (s.warning_confirmed ? "danger" : (s.sustained_sec>0 ? "warn" : "info"));
+  ps.innerHTML = `<span class="dot"></span>Gate: ${s.sustained_sec}s / ${s.sustained_threshold}s`;
+  const pl = document.getElementById("pillLevel");
+  pl.className = "pill " + (s.level==="CRITICAL" ? "danger" : (s.level==="WARNING" ? "warn" : "ok"));
+  pl.innerHTML = `<span class="dot"></span>${s.level}`;
+
+  // Hardware Cards
+  const hw = s.hw || {};
+  document.getElementById("hwMpuCard").className = "hw-card " + (hw.mpu_ok||s.sim_active ? "online" : "offline");
+  document.getElementById("hwMpuPill").className = "pill " + (hw.mpu_ok||s.sim_active ? "ok" : "danger");
+  document.getElementById("hwMpuPill").innerHTML = `<span class="dot"></span>${s.sim_active ? "SIM" : (hw.mpu_ok ? "ONLINE" : "OFFLINE")}`;
+  document.getElementById("hwRms").textContent = s.acc_rms + "g";
+  document.getElementById("hwFreq").textContent = s.dominant_freq + "Hz";
+
+  document.getElementById("hwMaxCard").className = "hw-card " + (hw.max_ok||s.sim_active ? (s.finger_present?"online":"warn") : "offline");
+  document.getElementById("hwMaxPill").className = "pill " + (s.finger_present ? "ok" : (hw.max_ok ? "warn" : "danger"));
+  document.getElementById("hwMaxPill").innerHTML = `<span class="dot"></span>${s.finger_present ? "FINGER ON" : (hw.max_ok ? "NO FINGER" : "OFFLINE")}`;
+  document.getElementById("hwMaxMeta").textContent = `I2C 0x57 · ${hw.max_chip||"MAX30102"}`;
+  document.getElementById("hwBpm").textContent = s.finger_present ? s.bpm : "--";
+  document.getElementById("hwSpo2").textContent = s.finger_present ? s.spo2+"%" : "--%";
+
+  document.getElementById("hwLat").textContent = s.inference_ms + "ms";
+  document.getElementById("hwRisk").textContent = s.risk_score + "%";
+
+  document.getElementById("hwTgCard").className = "hw-card " + (s.telegram_configured ? "online" : "warn");
+  document.getElementById("hwTgPill").className = "pill " + (s.telegram_configured ? "ok" : "warn");
+  document.getElementById("hwTgPill").innerHTML = `<span class="dot"></span>${s.telegram_configured ? "READY" : "SET TOKEN"}`;
+  document.getElementById("hwTimer").textContent = s.sustained_sec + "s";
+  document.getElementById("hwCal").textContent = (s.baseline&&s.baseline.calibrated) ? "Calibrated" : "Default";
+
+  // KPIs
+  const ks = document.getElementById("kStatus"); ks.textContent = s.status; ks.style.color = s.color;
+  document.getElementById("kStatusSub").textContent = `Risk: ${s.risk_score}% · Mode: ${s.mode}${s.sim_name ? ' ('+s.sim_name+')' : ''}`;
+  document.getElementById("kVitals").textContent = s.finger_present ? `${s.bpm} BPM / ${s.spo2}%` : "-- BPM / --%";
+  document.getElementById("kFingerSub").textContent = s.finger_present ? "Multimodal (IMU + Optical PPG Active)" : "Motion-Only Fallback (Place finger on MAX30100/102)";
+  document.getElementById("kMotion").textContent = `${s.acc_rms} g`;
+  document.getElementById("kBandSub").textContent = `Dom Freq: ${s.dominant_freq} Hz · 3–12Hz Ratio: ${(s.band_ratio*100).toFixed(0)}%`;
+  document.getElementById("kGate").textContent = `${s.sustained_sec}s / ${s.sustained_threshold}s`;
+  document.getElementById("gateFill").style.width = Math.min(100, (s.sustained_sec / Math.max(1, s.sustained_threshold))*100) + "%";
+
+  // Calibration button
+  document.getElementById("calBtn").textContent = s.calibrating ? `🎯 Calibrating (${s.cal_remaining}s)...` : "🎯 Calibrate (8s)";
+
+  // Alert Banner
+  const ban = document.getElementById("alertBanner");
+  if(s.warning_confirmed){
+    ban.classList.add("show");
+    document.getElementById("alertSub").textContent = `Sustained ${s.sustained_sec}s (≥ ${s.sustained_threshold}s) · P(Ictal): ${s.prob_ictal}% · HR: ${s.finger_present?s.bpm+' BPM':'Motion-Only'} · Telegram Alert Dispatched!`;
+    playAlarmBeep();
+  } else { ban.classList.remove("show"); }
+
+  // Hospital ECG Monitor sync
+  ecgState.active = !!s.finger_present; ecgState.sim = !!s.sim_active; ecgState.bpm = s.bpm||0; ecgState.lastPpg = s.ppg_ac||0;
+  const eb = document.getElementById("ecgBpmVal"), eh = document.getElementById("ecgHeart");
+  eb.textContent = s.finger_present ? Math.round(s.bpm) : "--";
+  eb.classList.toggle("off", !s.finger_present); eh.classList.toggle("off", !s.finger_present);
+  document.getElementById("ecgSpo2Val").textContent = s.finger_present ? s.spo2+"%" : "--%";
+  document.getElementById("ecgIrVal").textContent = s.ir_raw||0;
+  document.getElementById("ecgChipTag").textContent = hw.max_chip||"MAX30102";
+  document.getElementById("ecgOverlay").style.display = s.finger_present ? "none" : "flex";
+  const ep = document.getElementById("ecgStatusPill");
+  ep.className = "pill " + (s.finger_present ? "ok" : "warn");
+  ep.innerHTML = `<span class="dot"></span>${s.finger_present ? (s.sim_active?"SIMULATED PPG":"LIVE OPTICAL PPG") : "NO FINGER"}`;
+
+  // Guidance & Prob Bars
+  const g = s.guidance || {};
+  document.getElementById("guideHead").textContent = g.headline || "";
+  document.getElementById("guideSteps").innerHTML = (g.steps||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  document.getElementById("guideTip").textContent = g.tip || "";
+  const gp = document.getElementById("guidePill"); gp.className = pl.className; gp.innerHTML = pl.innerHTML;
+  document.getElementById("confPill").innerHTML = `<span class="dot"></span>Risk: ${s.risk_score}%`;
+  document.getElementById("probBars").innerHTML = [
+    ["NORMAL (Safe Steady)", s.prob_normal, "#10b981"],
+    ["PRE_ICTAL (Early Warning)", s.prob_pre_ictal, "#f59e0b"],
+    ["ICTAL (Active Seizure Pattern)", s.prob_ictal, "#ef4444"],
+  ].map(([lbl,val,col])=>`
+    <div class="prob-row">
+      <div class="prob-top"><span>${lbl}</span><span style="color:${col}">${val}%</span></div>
+      <div class="prob-track"><div class="prob-fill" style="width:${val}%;background:${col}"></div></div>
+    </div>`).join("");
+
+  // History buffers
+  pushHist("rms", s.acc_rms); pushHist("risk", s.risk_score);
+  pushHist("p0", s.prob_normal); pushHist("p1", s.prob_pre_ictal); pushHist("p2", s.prob_ictal);
+  pushHist("ax", s.ax); pushHist("ay", s.ay); pushHist("az", s.az);
+  pushHist("gx", s.gx); pushHist("gy", s.gy); pushHist("gz", s.gz);
+  pushHist("freq", s.dominant_freq); pushHist("band", s.band_ratio*100);
+  pushHist("ppg", s.finger_present ? s.ppg_ac : null);
+  pushHist("bpm", s.finger_present ? s.bpm : null);
+  pushHist("spo2", s.finger_present ? s.spo2 : null);
+  renderGraphs();
+}
+
+// Manual Lab
+function syncM(k,v){ document.getElementById("l"+k).textContent=v; }
+function getManParams(){ return { acc_rms:+document.getElementById("mRms").value, dominant_freq:+document.getElementById("mFreq").value, band_ratio:+document.getElementById("mBand").value, gyro_rms:+document.getElementById("mGyro").value, bpm:+document.getElementById("mBpm").value, spo2:+document.getElementById("mSpo2").value }; }
+function preset(r,f,b,g,bpm,sp){
+  [["Rms",r],["Freq",f],["Band",b],["Gyro",g],["Bpm",bpm],["Spo2",sp]].forEach(([k,v])=>{ document.getElementById("m"+k).value=v; syncM(k,v); });
+  manualEval();
+}
+async function manualEval(){
+  const j = await sendCmd("manual_eval", {params: getManParams()});
+  if(!j || !j.ok) return;
+  const mp = document.getElementById("manPill");
+  mp.className = "pill " + (j.level==="CRITICAL"?"danger":(j.level==="WARNING"?"warn":"ok"));
+  mp.innerHTML = `<span class="dot"></span>${j.class_name} (${j.inference_ms} ms)`;
+  document.getElementById("manualOut").innerHTML = `
+    <div style="font-size:1.25rem;font-weight:900;color:${j.color};margin-bottom:6px;">${esc(j.display_name)} — Risk ${j.risk_score}%</div>
+    <div style="margin-bottom:10px;font-family:Consolas,monospace;">P(Normal): <b>${j.prob_normal}%</b> | P(Pre-Ictal): <b>${j.prob_pre_ictal}%</b> | P(Ictal): <b>${j.prob_ictal}%</b></div>
+    <div><strong>Guidance:</strong> ${esc(j.guidance.headline)}</div>`;
+}
+async function manualInject(){ await sendCmd("manual_inject", {params: getManParams(), duration: 120}); }
+
+// Chat
+async function sendChat(){
+  const inp = document.getElementById("chatInput"), txt = inp.value.trim(); if(!txt) return;
+  inp.value = "";
+  const feed = document.getElementById("chatFeed");
+  feed.innerHTML += `<div class="msg user"><div class="mm"><span>You</span><span>${new Date().toLocaleTimeString()}</span></div>${esc(txt)}</div>`;
+  feed.scrollTop = feed.scrollHeight;
+  try{
+    const r = await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:txt})});
+    const j = await r.json();
+    feed.innerHTML += `<div class="msg assistant"><div class="mm"><span>NEXTRONIC AI</span><span>${new Date().toLocaleTimeString()}</span></div>${esc(j.reply||j.error||"Done")}</div>`;
+    feed.scrollTop = feed.scrollHeight;
+  }catch(e){ toast("⚠️ Connect Raspberry Pi for live AI chat"); }
+}
+function quickChat(t){ document.getElementById("chatInput").value=t; sendChat(); }
+
+// Reports & 9 Charts
+function renderTable(t){
+  if(!t||!t.headers||!t.headers.length) return "<div style='padding:12px;color:var(--muted)'>No table data</div>";
+  return `<table><thead><tr>${t.headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map((c,i)=>i===0?`<td><strong>${esc(c)}</strong></td>`:`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 async function loadReports(){
-  try {
-    const r = await fetch('/api/reports?t='+Date.now()); if (!r.ok) return;
-    const d = await r.json(); const m = d.metrics || {};
-    document.getElementById('aiCards').innerHTML = `
-      <div class="card"><div class="k">3-Class Accuracy</div><div class="v" style="color:#34d399">${m.accuracy_pct ?? '--'}%</div><div style="font-size:12px;color:#94a3b8">Windows: ${(m.total_windows||0).toLocaleString()}</div></div>
-      <div class="card"><div class="k">Binary Safety Gate</div><div class="v" style="color:#38bdf8">${m.binary_accuracy_pct ?? '--'}%</div><div style="font-size:12px;color:#94a3b8">Binary F1: ${m.binary_f1 ?? '--'}</div></div>
-      <div class="card"><div class="k">Macro F1 / ROC-AUC</div><div class="v" style="color:#a855f7">${m.macro_f1 ?? '--'}</div><div style="font-size:12px;color:#94a3b8">ROC-AUC: ${m.roc_auc ?? '--'}</div></div>
-      <div class="card"><div class="k">Pi Edge Latency</div><div class="v" style="color:#f59e0b">${m.latency_ms ?? '--'} ms</div><div style="font-size:12px;color:#94a3b8">Raw Rows: ${(m.raw_rows||0).toLocaleString()}</div></div>`;
-    document.getElementById('chartsGrid').innerHTML = (d.charts || []).map(c=>`<div class="chart-card"><img src="${c}" onclick="window.open('${c}','_blank')"><div style="font-size:12px;color:#94a3b8;margin-top:6px">${c.split('/').pop()}</div></div>`).join('');
-  } catch (e) {}
+  try{
+    const d = await (await fetch("/api/reports?t="+Date.now())).json();
+    const s = d.summary||{}, mc = s.metrics_multiclass||{}, mb = s.metrics_binary||{};
+    document.getElementById("resAcc").textContent = mc.accuracy ? (mc.accuracy*100).toFixed(2)+"%" : "--%";
+    document.getElementById("resRows").textContent = `Rows: ${(s.raw_rows||0).toLocaleString()} (${(s.total_windows||0).toLocaleString()} windows)`;
+    document.getElementById("resF1").textContent = mc.macro_f1 ? mc.macro_f1.toFixed(4) : "--";
+    document.getElementById("resAuc").textContent = `ROC-AUC: ${mc.macro_roc_auc ? mc.macro_roc_auc.toFixed(4) : "--"}`;
+    document.getElementById("resLat").textContent = s.fast_inference_ms!==undefined ? s.fast_inference_ms+" ms" : "-- ms";
+    document.getElementById("resSkLat").textContent = `sklearn: ${s.sklearn_inference_ms!==undefined ? s.sklearn_inference_ms+" ms" : "--"}`;
+    document.getElementById("resBinAcc").textContent = mb.accuracy ? (mb.accuracy*100).toFixed(2)+"%" : "--%";
+    document.getElementById("resBrier").textContent = `Brier: ${mb.brier_score!==undefined ? mb.brier_score : "--"}`;
+    document.getElementById("cm3Wrap").innerHTML = renderTable(d.cm_3class);
+    document.getElementById("crWrap").innerHTML = renderTable(d.cr_table);
+    document.getElementById("filesWrap").innerHTML = (d.files||[]).map(f=>`<a class="btn btn-ghost" href="${f.download_url}">⬇ ${esc(f.name)} (${f.size_kb} KB)</a>`).join("");
+    document.getElementById("galleryWrap").innerHTML = (d.images||[]).map(im=>`
+      <div class="gcard">
+        <img src="${im.url}?t=${Date.now()}" alt="${esc(im.title)}" onclick="openLb('${im.url}','${esc(im.title)}')" />
+        <div class="gf"><div style="font-size:0.78rem;font-weight:700;">${esc(im.title)}</div><a class="btn btn-ok" style="padding:5px 9px;font-size:0.72rem;" href="${im.download_url}">⬇ PNG</a></div>
+      </div>`).join("");
+  }catch(e){}
 }
-setInterval(pollState, 600); pollState(); loadReports();
+function openLb(u,c){ document.getElementById("lbImg").src=u+"?t="+Date.now(); document.getElementById("lbCap").textContent=c; document.getElementById("lightbox").classList.add("show"); }
+
+// Archive
+async function loadArchive(){
+  try{
+    const d = await (await fetch("/api/archive?t="+Date.now())).json();
+    const al = d.alerts||[];
+    document.getElementById("alertsBody").innerHTML = al.length ? al.map(a=>`<tr style="background:rgba(239,68,68,0.12)"><td>${esc(a.timestamp)}</td><td><strong>${esc(a.event_type)}</strong></td><td>${a.peak_risk}%</td><td>${a.peak_bpm||"--"}</td><td>${a.min_spo2||"--"}%</td><td>${a.acc_rms}g</td><td>${a.dominant_freq}Hz</td><td>${a.duration_sec}s</td><td>${a.telegram_sent?"✅ YES":"—"}</td></tr>`).join("") : `<tr><td colspan="9" style="color:var(--muted);">No confirmed seizure episodes recorded yet.</td></tr>`;
+    document.getElementById("chatsBody").innerHTML = (d.chats||[]).map(c=>`<tr><td>${esc(c.timestamp)}</td><td><strong>${esc(c.role)}</strong></td><td>${esc(c.content)}</td></tr>`).join("");
+    document.getElementById("sysBody").innerHTML = (d.system_events||[]).map(e=>`<tr><td>${esc(e.timestamp)}</td><td><strong>${esc(e.event_type)}</strong></td><td>${esc(e.details)}</td></tr>`).join("");
+  }catch(e){}
+}
+
+// Settings
+async function loadSettings(){
+  try{
+    const s = await (await fetch("/api/settings?t="+Date.now())).json();
+    document.getElementById("sTgCid").value = s.telegram_chat_id||"";
+    document.getElementById("tgTokHint").textContent = s.has_telegram_token ? "✅ Saved" : "Not set";
+    document.getElementById("gemHint").textContent = s.has_gemini_key ? "✅ Saved" : "Optional";
+    document.getElementById("sPatient").value = s.patient_name||"NEXTRONIC User";
+    document.getElementById("sNote").value = s.emergency_note||"";
+    document.getElementById("sSust").value = s.sustained_seconds||5;
+    document.getElementById("lSust").textContent = (s.sustained_seconds||5) + " s";
+  }catch(e){}
+}
+async function saveSettings(){
+  const body = {
+    telegram_token: document.getElementById("sTgTok").value.trim(),
+    telegram_chat_id: document.getElementById("sTgCid").value.trim(),
+    patient_name: document.getElementById("sPatient").value.trim(),
+    emergency_note: document.getElementById("sNote").value.trim(),
+    sustained_seconds: +document.getElementById("sSust").value,
+    gemini_api_key: document.getElementById("sGemKey").value.trim(),
+  };
+  const r = await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j = await r.json();
+  document.getElementById("tgOut").textContent = j.ok ? `✅ ${j.message} (Gate: ${j.sustained_seconds}s)` : "⚠️ Save failed";
+  toast("✅ Settings saved!");
+}
+async function tgAction(ep){
+  document.getElementById("tgOut").textContent = "⏳ Sending to Telegram...";
+  const r = await fetch(ep,{method:"POST"});
+  const j = await r.json();
+  document.getElementById("tgOut").textContent = (j.ok ? "✅ " : "❌ ") + (j.message||"Done");
+}
+
+// Boot & Live Polling + WebSocket
+async function pollState(){
+  try{
+    const r = await fetch("/api/state?t="+Date.now()); if(!r.ok) return;
+    applyState(await r.json());
+  }catch(e){}
+}
+function connectWS(){
+  if(location.hostname.endsWith("github.io") || location.protocol==="https:") return;
+  try{
+    ws = new WebSocket(`ws://${location.hostname||"127.0.0.1"}:8765`);
+    ws.onmessage = ev => { try{ applyState(JSON.parse(ev.data)); }catch(e){} };
+    ws.onclose = () => setTimeout(connectWS, 3000);
+  }catch(e){}
+}
+setInterval(pollState, 600);
+pollState(); loadReports(); connectWS();
 </script>
 </body>
 </html>

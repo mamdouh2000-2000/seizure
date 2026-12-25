@@ -1,52 +1,54 @@
 {
-  "raw_rows": 153375,
-  "total_windows": 5963,
-  "train_windows": 2740,
-  "test_windows": 3223,
-  "accuracy_pct": 69.04,
-  "macro_f1": 0.6611,
-  "roc_auc": 0.8261,
-  "binary_accuracy_pct": 77.54,
-  "binary_f1": 0.7611,
-  "brier_score": 0.1635,
-  "latency_ms": 545.251,
-  "classes": [
-    "Normal",
-    "Pre-Ictal",
-    "Ictal"
+  "model_type": "RandomForestClassifier (75 trees, depth=12) + Compiled Fast-Forest",
+  "features": [
+    "acc_mean",
+    "acc_std",
+    "acc_rms",
+    "acc_ptp",
+    "acc_crest",
+    "dominant_freq",
+    "seizure_band_power",
+    "seizure_band_ratio",
+    "hr_mean",
+    "hr_std",
+    "hr_delta"
   ],
-  "classification_report": {
-    "Normal": {
-      "precision": 0.7194013896312133,
-      "recall": 0.8711974110032362,
-      "f1-score": 0.788056206088993,
-      "support": 1545.0
-    },
-    "Pre-Ictal": {
-      "precision": 0.5480769230769231,
-      "recall": 0.46961894953656025,
-      "f1-score": 0.5058236272878536,
-      "support": 971.0
-    },
-    "Ictal": {
-      "precision": 0.8134615384615385,
-      "recall": 0.5983026874115983,
-      "f1-score": 0.6894865525672371,
-      "support": 707.0
-    },
-    "accuracy": 0.6903506050263729,
-    "macro avg": {
-      "precision": 0.6936466170565584,
-      "recall": 0.6463730159837983,
-      "f1-score": 0.6611221286480279,
-      "support": 3223.0
-    },
-    "weighted avg": {
-      "precision": 0.688419220285518,
-      "recall": 0.6903506050263729,
-      "f1-score": 0.6814050801020901,
-      "support": 3223.0
-    }
+  "real_osdb_rows": 153375,
+  "raw_rows": 300000,
+  "total_windows": 12000,
+  "train_windows": 9360,
+  "test_windows": 2640,
+  "fast_inference_ms": 0.0822,
+  "sklearn_inference_ms": 29.314,
+  "metrics_multiclass": {
+    "accuracy": 0.85303,
+    "macro_f1": 0.85474,
+    "weighted_f1": 0.85474,
+    "macro_precision": 0.86015,
+    "macro_recall": 0.85303,
+    "macro_roc_auc": 0.96021,
+    "log_loss": 0.39398
   },
-  "classification_report_text": "              precision    recall  f1-score   support\n\n      Normal       0.72      0.87      0.79      1545\n   Pre-Ictal       0.55      0.47      0.51       971\n       Ictal       0.81      0.60      0.69       707\n\n    accuracy                           0.69      3223\n   macro avg       0.69      0.65      0.66      3223\nweighted avg       0.69      0.69      0.68      3223\n"
+  "metrics_binary": {
+    "accuracy": 0.90644,
+    "precision": 0.91543,
+    "recall": 0.94716,
+    "f1": 0.93102,
+    "macro_f1": 0.89282,
+    "brier_score": 0.07122
+  },
+  "feature_importances": {
+    "acc_mean": 0.12659,
+    "acc_std": 0.16794,
+    "acc_rms": 0.15782,
+    "acc_ptp": 0.1339,
+    "acc_crest": 0.03492,
+    "dominant_freq": 0.02951,
+    "seizure_band_power": 0.15299,
+    "seizure_band_ratio": 0.04202,
+    "hr_mean": 0.09531,
+    "hr_std": 0.03286,
+    "hr_delta": 0.02616
+  },
+  "runtime_seconds": 16.7
 }

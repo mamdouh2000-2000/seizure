@@ -1,0 +1,15 @@
+[Unit]
+Description=NEXTRONIC Seizure Guard v3
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admin
+WorkingDirectory=/home/admin/nextronic_pi
+ExecStart=/bin/bash /home/admin/nextronic_pi/run_seizure.sh
+Restart=always
+RestartSec=4
+
+[Install]
+WantedBy=multi-user.target
